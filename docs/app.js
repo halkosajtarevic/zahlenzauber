@@ -240,6 +240,21 @@
         return config;
     }
 
+    function itemPreviewConfig(category, itemId) {
+        var previewLook = cloneLook(state.look);
+        var colorKey = {
+            hairStyle: 'hair', hairColor: 'hair', skin: 'skin',
+            glasses: 'glasses', headwear: 'headwear', backpack: 'backpack',
+            shirt: 'shirt', companion: 'companion'
+        }[category];
+        if (colorKey && previewLook.colors[colorKey]) delete previewLook.colors[colorKey];
+        if (category === 'shirt') previewLook.shirtPattern = 'auto';
+        if (category === 'backpack') previewLook.backpackPattern = 'auto';
+        var config = withLook(state.equipped, previewLook);
+        config[category] = itemId;
+        return config;
+    }
+
     function normalizeDaily(raw) {
         var today = todayKey();
         var daily = { date: today, firstTry: 0, perfect: 0, modes: [], claimed: [false, false, false] };
@@ -1431,8 +1446,7 @@
         var html = '';
         items.forEach(function (item) {
             var selected = state.equipped[cat] === item.id;
-            var preview = withLook(state.equipped, state.look);
-            preview[cat] = item.id;
+            var preview = itemPreviewConfig(cat, item.id);
             html += '<button type="button" class="onboard-card' + (selected ? ' selected' : '')
                 + '" data-onboard-item="' + item.id + '" data-onboard-cat="' + cat + '">'
                 + '<span class="avatar-box">' + avatarSvg(preview) + '</span>'
@@ -1671,8 +1685,7 @@
             var owned = isOwned(item);
             var equipped = state.equipped[selectedCategory] === item.id;
             var cardClass = equipped ? ' equipped' : (owned ? ' owned' : '');
-            var previewConfig = withLook(state.equipped, state.look);
-            previewConfig[selectedCategory] = item.id;
+            var previewConfig = itemPreviewConfig(selectedCategory, item.id);
 
             var status;
             if (equipped) {
