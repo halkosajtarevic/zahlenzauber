@@ -55,11 +55,14 @@
                     <div id="homeAvatar" class="avatar-box"></div>
                 </div>
                 <div class="avatar-info">
-                    <h2 class="section-title">Dein Held</h2>
+                    <h2 class="section-title" id="homeProfileName">Dein Held</h2>
                     <div id="homeLevel" class="level-line">Level 1</div>
                     <div class="progress"><div id="levelBar" class="progress-fill" style="width:0%"></div></div>
                     <div id="levelHint" class="muted small"></div>
-                    <button type="button" class="btn tonal small" id="customizeBtn">Anpassen</button>
+                    <div class="avatar-actions">
+                        <button type="button" class="btn tonal small" id="customizeBtn">Anpassen</button>
+                        <button type="button" class="btn ghost small" id="profileBtn">Profil</button>
+                    </div>
                 </div>
             </section>
 
@@ -118,7 +121,7 @@
 
             <section class="section transfer-section">
                 <h2 class="section-title">Fortschritt übertragen</h2>
-                <p class="muted small transfer-hint">Sterne, Level und Avatar auf ein anderes Handy bringen.</p>
+                <p class="muted small transfer-hint">Ein Profil inklusive Avatar auf ein anderes Handy bringen.</p>
                 <div class="transfer-buttons">
                     <button type="button" class="btn tonal small" id="showQrBtn">QR-Code zeigen</button>
                     <button type="button" class="btn ghost small" id="importBtn">Code eingeben</button>
@@ -129,7 +132,7 @@
                 <button type="button" class="btn tonal small" id="installBtn">App installieren</button>
             </div>
             <p id="installNote" class="install-note muted small">Als App installierbar: auf Android über den Installieren-Button, auf dem iPhone über Teilen → Zum Home-Bildschirm. Nach dem ersten Laden funktioniert alles offline.</p>
-            <p class="version-note muted small">Version 2.0</p>
+            <p class="version-note muted small">Version 2.1</p>
         </div>
     </section>
 
@@ -144,6 +147,11 @@
                 <div id="onboardAvatar" class="avatar-box"></div>
             </div>
             <p id="onboardGenderLabel" class="onboard-gender-label"></p>
+
+            <section class="onboard-block">
+                <h2 class="section-title">Wie heißt du?</h2>
+                <input id="onboardName" class="text-input" type="text" maxlength="20" autocomplete="off" placeholder="Name">
+            </section>
 
             <section class="onboard-block">
                 <h2 class="section-title">Geschlecht</h2>

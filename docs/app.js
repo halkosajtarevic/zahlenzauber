@@ -2,6 +2,7 @@
     'use strict';
 
     var STORAGE_KEY = 'zahlenzauber.v1';
+    var PROFILES_KEY = 'zahlenzauber.v2';
     var SESSION_GOAL = 10;
     var MIN_SPACE = 3;
     var MAX_SPACE = 1000;
@@ -175,6 +176,14 @@
         return isFree(item) || state.owned.indexOf(item.id) !== -1;
     }
 
+    function newProfileId() {
+        return 'p' + Date.now().toString(36) + Math.floor(Math.random() * 100000).toString(36);
+    }
+
+    function cleanProfileName(value) {
+        return String(value || '').replace(/\s+/g, ' ').trim().slice(0, 20);
+    }
+
     function defaultState() {
         return {
             stars: 0,
@@ -189,27 +198,25 @@
         };
     }
 
-    function loadState() {
+    function normalizeProfile(raw, fallbackName) {
         var base = defaultState();
-        var raw = null;
-        try {
-            raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-        } catch (e) {
-            raw = null;
-        }
-        if (!raw || typeof raw !== 'object') return base;
+        var source = raw && typeof raw === 'object' ? raw : {};
+        base.id = typeof source.id === 'string' && source.id ? source.id : newProfileId();
+        base.name = cleanProfileName(source.name) || cleanProfileName(fallbackName) || 'Kind';
+        var created = Number(source.createdAt);
+        base.createdAt = isFinite(created) && created > 0 ? created : Date.now();
 
-        base.stars = clampInt(raw.stars, 0, 1000000000, 0);
-        base.totalCorrect = clampInt(raw.totalCorrect, 0, 1000000000, 0);
-        base.totalWrong = clampInt(raw.totalWrong, 0, 1000000000, 0);
-        base.bestStreak = clampInt(raw.bestStreak, 0, 1000000000, 0);
-        base.numberSpace = clampInt(raw.numberSpace, MIN_SPACE, MAX_SPACE, 10);
-        base.gender = genderId(raw.gender);
-        base.onboarded = raw.onboarded === true;
+        base.stars = clampInt(source.stars, 0, 1000000000, 0);
+        base.totalCorrect = clampInt(source.totalCorrect, 0, 1000000000, 0);
+        base.totalWrong = clampInt(source.totalWrong, 0, 1000000000, 0);
+        base.bestStreak = clampInt(source.bestStreak, 0, 1000000000, 0);
+        base.numberSpace = clampInt(source.numberSpace, MIN_SPACE, MAX_SPACE, 10);
+        base.gender = genderId(source.gender);
+        base.onboarded = source.onboarded === true;
 
-        if (Object.prototype.toString.call(raw.owned) === '[object Array]') {
+        if (Object.prototype.toString.call(source.owned) === '[object Array]') {
             var seen = {};
-            raw.owned.forEach(function (id) {
+            source.owned.forEach(function (id) {
                 if (ITEM_BY_ID[id] && !seen[id]) {
                     seen[id] = true;
                     base.owned.push(id);
@@ -217,9 +224,9 @@
             });
         }
 
-        if (raw.equipped && typeof raw.equipped === 'object') {
+        if (source.equipped && typeof source.equipped === 'object') {
             Object.keys(DEFAULT_EQUIPPED).forEach(function (cat) {
-                var id = raw.equipped[cat];
+                var id = source.equipped[cat];
                 var item = ITEM_BY_ID[id];
                 if (item && item.cat === cat && (isFree(item) || base.owned.indexOf(id) !== -1)) {
                     base.equipped[cat] = id;
@@ -229,15 +236,118 @@
         return base;
     }
 
-    function saveState() {
+    function loadProfileRoot() {
+        var rawRoot = null;
         try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            rawRoot = JSON.parse(localStorage.getItem(PROFILES_KEY) || 'null');
+        } catch (e) {
+            rawRoot = null;
+        }
+        if (rawRoot && Object.prototype.toString.call(rawRoot.profiles) === '[object Array]'
+                && rawRoot.profiles.length) {
+            var profiles = rawRoot.profiles.map(function (profile, index) {
+                return normalizeProfile(profile, 'Kind ' + (index + 1));
+            });
+            var seenIds = {};
+            profiles.forEach(function (profile) {
+                if (seenIds[profile.id]) profile.id = newProfileId();
+                seenIds[profile.id] = true;
+            });
+            var active = profiles[0];
+            for (var i = 0; i < profiles.length; i++) {
+                if (profiles[i].id === rawRoot.activeId) {
+                    active = profiles[i];
+                    break;
+                }
+            }
+            return { activeId: active.id, profiles: profiles };
+        }
+
+        var legacy = null;
+        try {
+            legacy = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        } catch (e) {
+            legacy = null;
+        }
+        if (legacy && typeof legacy === 'object') {
+            var migrated = normalizeProfile(legacy, 'Kind 1');
+            return { activeId: migrated.id, profiles: [migrated] };
+        }
+
+        var first = normalizeProfile(null, 'Kind 1');
+        return { activeId: first.id, profiles: [first] };
+    }
+
+    function saveState() {
+        if (!state || !profileRoot) return;
+        profileRoot.activeId = state.id;
+        var found = false;
+        for (var i = 0; i < profileRoot.profiles.length; i++) {
+            if (profileRoot.profiles[i].id === state.id) {
+                profileRoot.profiles[i] = state;
+                found = true;
+                break;
+            }
+        }
+        if (!found) profileRoot.profiles.push(state);
+        try {
+            localStorage.setItem(PROFILES_KEY, JSON.stringify(profileRoot));
         } catch (e) {
             /* Speicher voll oder deaktiviert */
         }
+        if (window.__zahlenzauber) window.__zahlenzauber.state = state;
     }
 
-    var state = loadState();
+    function setActiveProfile(profile) {
+        state = profile;
+        profileRoot.activeId = profile.id;
+        if (window.__zahlenzauber) window.__zahlenzauber.state = state;
+    }
+
+    function findProfile(id) {
+        for (var i = 0; i < profileRoot.profiles.length; i++) {
+            if (profileRoot.profiles[i].id === id) return profileRoot.profiles[i];
+        }
+        return null;
+    }
+
+    function profileLabel(profile) {
+        return cleanProfileName(profile && profile.name) || 'Kind';
+    }
+
+    function uniqueProfileName(baseName) {
+        var name = cleanProfileName(baseName) || 'Kind';
+        var existing = {};
+        profileRoot.profiles.forEach(function (profile) {
+            existing[profileLabel(profile).toLowerCase()] = true;
+        });
+        if (!existing[name.toLowerCase()]) return name;
+        var counter = 2;
+        while (existing[(name + ' ' + counter).toLowerCase()]) counter++;
+        return name + ' ' + counter;
+    }
+
+    function uniqueProfileNameFor(profile, baseName) {
+        var name = cleanProfileName(baseName) || 'Kind';
+        var existing = {};
+        profileRoot.profiles.forEach(function (other) {
+            if (other.id !== profile.id) existing[profileLabel(other).toLowerCase()] = true;
+        });
+        if (!existing[name.toLowerCase()]) return name;
+        var counter = 2;
+        while (existing[(name + ' ' + counter).toLowerCase()]) counter++;
+        return name + ' ' + counter;
+    }
+
+    var profileRoot = loadProfileRoot();
+    var state = profileRoot.profiles[0];
+    for (var initialProfile = 0; initialProfile < profileRoot.profiles.length; initialProfile++) {
+        if (profileRoot.profiles[initialProfile].id === profileRoot.activeId) {
+            state = profileRoot.profiles[initialProfile];
+            break;
+        }
+    }
+    saveState();
 
     var screen = 'home';
     var selectedCategory = 'hairStyle';
@@ -700,6 +810,7 @@
 
     function renderHome() {
         $('#homeCoins').textContent = state.stars;
+        $('#homeProfileName').textContent = profileLabel(state);
         $('#homeAvatar').innerHTML = avatarSvg(state.equipped);
         var lvl = level();
         var inLevel = correctInLevel();
@@ -766,6 +877,8 @@
     function showOnboarding() {
         onboardHairTouched = state.equipped.hairStyle !== DEFAULT_EQUIPPED.hairStyle;
         setScreen('onboarding');
+        var nameInput = $('#onboardName');
+        if (nameInput) nameInput.value = state.name || '';
         renderOnboarding();
     }
 
@@ -804,6 +917,8 @@
     }
 
     function finishOnboarding() {
+        var nameInput = $('#onboardName');
+        state.name = uniqueProfileNameFor(state, nameInput ? nameInput.value : state.name);
         state.onboarded = true;
         saveState();
         soundCorrect();
@@ -819,6 +934,146 @@
                 + '" data-gender="' + gender.id + '">' + gender.label + '</button>';
         });
         $('#genderTabs').innerHTML = html;
+    }
+
+    /* ---------------- profiles ---------------- */
+
+    function createProfile() {
+        saveState();
+        var name = uniqueProfileName('Kind ' + (profileRoot.profiles.length + 1));
+        var profile = normalizeProfile(null, name);
+        profileRoot.profiles.push(profile);
+        setActiveProfile(profile);
+        saveState();
+        closeModal();
+        showOnboarding();
+    }
+
+    function switchProfile(id) {
+        if (state && state.id === id) {
+            closeModal();
+            return;
+        }
+        saveState();
+        var profile = findProfile(id);
+        if (!profile) return;
+        setActiveProfile(profile);
+        saveState();
+        closeModal();
+        if (!state.onboarded) showOnboarding();
+        else showHome();
+    }
+
+    function performDeleteProfile(id) {
+        if (profileRoot.profiles.length <= 1) {
+            closeModal();
+            showToast('Mindestens ein Profil muss bleiben.');
+            return;
+        }
+        var index = -1;
+        for (var i = 0; i < profileRoot.profiles.length; i++) {
+            if (profileRoot.profiles[i].id === id) {
+                index = i;
+                break;
+            }
+        }
+        if (index < 0) return;
+        var wasActive = profileRoot.profiles[index].id === state.id;
+        profileRoot.profiles.splice(index, 1);
+        if (wasActive) setActiveProfile(profileRoot.profiles[0]);
+        saveState();
+        closeModal();
+        if (wasActive) {
+            if (!state.onboarded) showOnboarding();
+            else showHome();
+        } else {
+            openProfiles();
+        }
+        showToast('Profil gelöscht');
+    }
+
+    function confirmDeleteProfile(id) {
+        if (profileRoot.profiles.length <= 1) {
+            showToast('Mindestens ein Profil muss bleiben.');
+            return;
+        }
+        var profile = findProfile(id);
+        if (!profile) return;
+        openModal({
+            title: 'Profil löschen?',
+            body: '<p><strong>' + escapeHtml(profileLabel(profile))
+                + '</strong> und der gesamte Fortschritt werden gelöscht.</p>',
+            actions: [
+                { label: 'Abbrechen', variant: 'ghost', onClick: function () { openProfiles(); } },
+                { label: 'Löschen', variant: 'danger', onClick: function () { performDeleteProfile(id); } }
+            ]
+        });
+    }
+
+    function openRenameProfile(id) {
+        var profile = findProfile(id);
+        if (!profile) return;
+        openModal({
+            title: 'Profil umbenennen',
+            body: '<p class="muted">Wie soll das Profil heißen?</p>'
+                + '<input id="renameInput" class="text-input" type="text" maxlength="20" '
+                + 'autocomplete="off" value="' + escapeHtml(profileLabel(profile)) + '">',
+            actions: [
+                { label: 'Abbrechen', variant: 'ghost', onClick: openProfiles },
+                {
+                    label: 'Speichern',
+                    variant: 'primary',
+                    onClick: function () {
+                        var input = $('#renameInput');
+                        profile.name = uniqueProfileNameFor(profile, input ? input.value : profile.name);
+                        saveState();
+                        closeModal();
+                        if (profile.id === state.id) renderHome();
+                        openProfiles();
+                    }
+                }
+            ],
+            onOpen: function () {
+                var input = $('#renameInput');
+                if (input) {
+                    input.focus();
+                    try { input.select(); } catch (e) { /* ignore */ }
+                }
+            }
+        });
+    }
+
+    function openProfiles() {
+        var html = '<div class="profile-list">';
+        profileRoot.profiles.forEach(function (profile) {
+            var isActive = profile.id === state.id;
+            var profileLevel = 1 + Math.floor(profile.totalCorrect / 10);
+            html += '<div class="profile-item' + (isActive ? ' active' : '') + '">'
+                + '<div class="profile-avatar avatar-box">' + avatarSvg(profile.equipped) + '</div>'
+                + '<div class="profile-meta">'
+                + '<strong>' + escapeHtml(profileLabel(profile)) + '</strong>'
+                + '<span>' + genderLabel(profile.gender) + ' · Level ' + profileLevel
+                + ' · ' + starsText(profile.stars) + '</span>'
+                + '</div>'
+                + '<div class="profile-actions">'
+                + (isActive
+                    ? '<span class="profile-active">Aktiv</span>'
+                    : '<button type="button" class="btn tonal small" data-profile-switch="'
+                        + profile.id + '">Spielen</button>')
+                + '<button type="button" class="btn ghost small" data-profile-rename="'
+                + profile.id + '">Name</button>'
+                + (profileRoot.profiles.length > 1
+                    ? '<button type="button" class="btn ghost small" data-profile-delete="'
+                        + profile.id + '">Löschen</button>'
+                    : '')
+                + '</div></div>';
+        });
+        html += '</div><button type="button" class="btn tonal" id="addProfileBtn">Neues Profil</button>';
+        openModal({
+            title: 'Profile',
+            body: html,
+            actions: [{ label: 'Fertig', variant: 'primary', onClick: closeModal }]
+        });
     }
 
     /* ---------------- navigation ---------------- */
@@ -2036,8 +2291,31 @@
         return -1;
     }
 
+    function utf8Bytes(text) {
+        var value = String(text || '');
+        if (window.TextEncoder) {
+            var encoded = new TextEncoder().encode(value);
+            var result = [];
+            for (var i = 0; i < encoded.length; i++) result.push(encoded[i]);
+            return result;
+        }
+        var escaped = unescape(encodeURIComponent(value));
+        var bytes = [];
+        for (var j = 0; j < escaped.length; j++) bytes.push(escaped.charCodeAt(j) & 0xff);
+        return bytes;
+    }
+
+    function utf8String(bytes) {
+        if (window.TextDecoder) {
+            return new TextDecoder().decode(new Uint8Array(bytes));
+        }
+        var binary = '';
+        for (var i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+        return decodeURIComponent(escape(binary));
+    }
+
     function encodeTransfer(source) {
-        var bytes = [0x5A, 1];
+        var bytes = [0x5A, 2];
         writeVarint(bytes, source.stars);
         writeVarint(bytes, source.totalCorrect);
         writeVarint(bytes, source.totalWrong);
@@ -2048,6 +2326,9 @@
         var flags = 0;
         if (source.onboarded) flags |= 1;
         bytes.push(flags);
+        var nameBytes = utf8Bytes(cleanProfileName(source.name) || 'Kind');
+        writeVarint(bytes, nameBytes.length);
+        for (var ni = 0; ni < nameBytes.length; ni++) bytes.push(nameBytes[ni]);
         writeVarint(bytes, ITEMS.length);
 
         var mask = [];
@@ -2073,7 +2354,7 @@
     function decodeTransfer(input) {
         if (!input) return null;
         var text = String(input).trim();
-        var match = text.match(/[?&]import=([^&#]+)/);
+        var match = text.match(/[?&#]import=([^&#]+)/);
         if (match) {
             try { text = decodeURIComponent(match[1]); } catch (e) { text = match[1]; }
         }
@@ -2109,7 +2390,8 @@
 
         try {
             if (readByte() !== 0x5A) return null;
-            if (readByte() !== 1) return null;
+            var version = readByte();
+            if (version !== 1 && version !== 2) return null;
             var stars = readVarint();
             var totalCorrect = readVarint();
             var totalWrong = readVarint();
@@ -2117,6 +2399,14 @@
             var numberSpace = readVarint();
             var genderIndex = readVarint();
             var flags = readByte();
+            var name = 'Importiertes Profil';
+            if (version >= 2) {
+                var nameLength = readVarint();
+                if (nameLength < 0 || nameLength > 160) return null;
+                var nameBytes = [];
+                for (var nb = 0; nb < nameLength; nb++) nameBytes.push(readByte());
+                name = utf8String(nameBytes);
+            }
             var itemCount = readVarint();
             if (itemCount !== ITEMS.length) return null;
 
@@ -2144,6 +2434,7 @@
 
             var genders = ['girl', 'boy', 'diverse'];
             var next = defaultState();
+            next.name = cleanProfileName(name) || 'Importiertes Profil';
             next.stars = clampInt(stars, 0, 1000000000, 0);
             next.totalCorrect = clampInt(totalCorrect, 0, 1000000000, 0);
             next.totalWrong = clampInt(totalWrong, 0, 1000000000, 0);
@@ -2192,9 +2483,10 @@
     function showTransferQr() {
         ensureAudio();
         var code = encodeTransfer(state);
-        var url = shareBaseUrl() + '?import=' + encodeURIComponent(code);
+        var url = shareBaseUrl() + '#import=' + encodeURIComponent(code);
         var body = '<p class="muted">Scanne diesen QR-Code mit dem anderen Handy. '
-            + 'Der Link öffnet Zahlenzauber und fragt, ob der Fortschritt übernommen werden soll.</p>'
+            + 'Der Link öffnet Zahlenzauber und fügt das Profil <strong>'
+            + escapeHtml(profileLabel(state)) + '</strong> dort als neues Profil hinzu.</p>'
             + '<div class="qr-box">' + qrSvgFor(url) + '</div>'
             + '<p class="muted small">Oder Code manuell eingeben:</p>'
             + '<p class="qr-code-text">' + escapeHtml(code) + '</p>';
@@ -2280,13 +2572,14 @@
 
     function showImportConfirm(decoded) {
         var importedLevel = 1 + Math.floor(decoded.totalCorrect / 10);
-        var body = '<p>Übernommen wird:</p>'
+        var name = cleanProfileName(decoded.name) || 'Importiertes Profil';
+        var body = '<p>Profil <strong>' + escapeHtml(name) + '</strong> wird als neues Profil hinzugefügt:</p>'
             + '<p><strong>' + genderLabel(decoded.gender) + ' · Level ' + importedLevel
             + ' · ' + starsText(decoded.stars) + ' · ' + decoded.totalCorrect
             + ' richtige Antworten</strong></p>'
-            + '<p class="muted small">Der bisherige Fortschritt auf diesem Gerät wird ersetzt.</p>';
+            + '<p class="muted small">Der bisherige Fortschritt auf diesem Gerät bleibt erhalten.</p>';
         openModal({
-            title: 'Fortschritt übernehmen?',
+            title: 'Profil übernehmen?',
             body: body,
             dismissible: true,
             actions: [
@@ -2307,29 +2600,18 @@
         });
     }
 
-    function replaceStateFromTransfer(next) {
-        state.stars = clampInt(next.stars, 0, 1000000000, 0);
-        state.totalCorrect = clampInt(next.totalCorrect, 0, 1000000000, 0);
-        state.totalWrong = clampInt(next.totalWrong, 0, 1000000000, 0);
-        state.bestStreak = clampInt(next.bestStreak, 0, 1000000000, 0);
-        state.numberSpace = clampInt(next.numberSpace, MIN_SPACE, MAX_SPACE, 10);
-        state.gender = genderId(next.gender);
-        state.onboarded = next.onboarded === true;
-        state.owned = Array.isArray(next.owned) ? next.owned.slice() : [];
-        state.equipped = Object.assign({}, DEFAULT_EQUIPPED, next.equipped || {});
-        Object.keys(DEFAULT_EQUIPPED).forEach(function (cat) {
-            var item = ITEM_BY_ID[state.equipped[cat]];
-            if (!item || item.cat !== cat) state.equipped[cat] = DEFAULT_EQUIPPED[cat];
-        });
-    }
-
     function applyTransfer(decoded) {
-        replaceStateFromTransfer(decoded);
+        var imported = normalizeProfile(decoded, decoded.name || 'Importiertes Profil');
+        imported.id = newProfileId();
+        imported.name = uniqueProfileName(imported.name || 'Importiertes Profil');
+        imported.onboarded = decoded.onboarded === true;
+        profileRoot.profiles.push(imported);
+        setActiveProfile(imported);
         saveState();
         closeModal();
         showHome();
         soundCorrect();
-        showToast('Fortschritt übernommen');
+        showToast('Profil hinzugefügt');
         if (!state.onboarded) showOnboarding();
     }
 
@@ -2530,6 +2812,38 @@
             return;
         }
 
+        target = event.target.closest('#profileBtn');
+        if (target) {
+            ensureAudio();
+            openProfiles();
+            return;
+        }
+
+        target = event.target.closest('#addProfileBtn');
+        if (target) {
+            ensureAudio();
+            createProfile();
+            return;
+        }
+
+        target = event.target.closest('[data-profile-switch]');
+        if (target) {
+            switchProfile(target.getAttribute('data-profile-switch'));
+            return;
+        }
+
+        target = event.target.closest('[data-profile-rename]');
+        if (target) {
+            openRenameProfile(target.getAttribute('data-profile-rename'));
+            return;
+        }
+
+        target = event.target.closest('[data-profile-delete]');
+        if (target) {
+            confirmDeleteProfile(target.getAttribute('data-profile-delete'));
+            return;
+        }
+
         target = event.target.closest('#avatarCard, #customizeBtn');
         if (target) {
             openAvatar();
@@ -2654,6 +2968,32 @@
 
     /* ---------------- launch parameters ---------------- */
 
+    function handleHashImport() {
+        var hash = (window.location.hash || '').replace(/^#/, '');
+        if (!hash) return false;
+        var hashParams;
+        try {
+            hashParams = new URLSearchParams(hash);
+        } catch (e) {
+            return false;
+        }
+        var importParam = hashParams.get('import');
+        if (!importParam) return false;
+        try {
+            hashParams.delete('import');
+            var cleanHash = hashParams.toString();
+            history.replaceState(null, '', window.location.pathname + window.location.search
+                + (cleanHash ? '#' + cleanHash : ''));
+        } catch (e) { /* ignore */ }
+        var decoded = decodeTransfer(importParam);
+        if (decoded) {
+            showImportConfirm(decoded);
+            return true;
+        }
+        showToast('QR-Code konnte nicht gelesen werden.');
+        return false;
+    }
+
     function handleLaunchParams() {
         var params;
         try {
@@ -2662,23 +3002,23 @@
             return false;
         }
 
-        var importParam = params.get('import');
-        if (importParam) {
+        var queryImport = params.get('import');
+        if (queryImport) {
             try {
-                var cleanUrl = new URL(window.location.href);
-                cleanUrl.searchParams.delete('import');
-                history.replaceState(null, '', cleanUrl.pathname
-                    + (cleanUrl.searchParams.toString() ? '?' + cleanUrl.searchParams.toString() : '')
-                    + cleanUrl.hash);
+                params.delete('import');
+                history.replaceState(null, '', window.location.pathname
+                    + (params.toString() ? '?' + params.toString() : '')
+                    + window.location.hash);
             } catch (e) { /* ignore */ }
-            var decoded = decodeTransfer(importParam);
-            if (decoded) {
-                showImportConfirm(decoded);
+            var decodedQuery = decodeTransfer(queryImport);
+            if (decodedQuery) {
+                showImportConfirm(decodedQuery);
                 return true;
             }
             showToast('QR-Code konnte nicht gelesen werden.');
         }
 
+        if (handleHashImport()) return true;
         if (!state.onboarded) return false;
 
         var cat = params.get('cat');
@@ -2737,12 +3077,17 @@
     registerServiceWorker();
     var launched = handleLaunchParams();
     if (!launched && !state.onboarded) showOnboarding();
+    window.addEventListener('hashchange', function () {
+        ensureAudio();
+        handleHashImport();
+    });
 
     window.__zahlenzauber = {
         state: state,
         getGame: function () { return game; },
         showHome: showHome,
         showOnboarding: showOnboarding,
+        getProfiles: function () { return profileRoot; },
         openAvatar: openAvatar,
         startGame: startGame,
         encodeTransfer: encodeTransfer,
