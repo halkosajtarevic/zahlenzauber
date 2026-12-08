@@ -9,6 +9,10 @@
     var PRESETS = [5, 10, 20, 50, 100];
     var PUBLIC_APP_URL = 'https://halkosajtarevic.github.io/zahlenzauber/';
     var TRANSFER_PREFIX = 'ZZ1_';
+    var LEVEL_STEP = 25;
+    var MODE_KEYS = ['pyramid', 'house', 'equations', 'profi', 'classicPyramid', 'houseProfi'];
+    var LOOK_COLOR_KEYS = ['hair', 'skin', 'glasses', 'headwear', 'backpack', 'shirt', 'companion'];
+    var LOOK_PATTERNS = ['auto', 'plain', 'stripes', 'dots', 'stars', 'rainbow'];
 
     var CATEGORIES = [
         { id: 'hairStyle', label: 'Frisur' },
@@ -46,18 +50,18 @@
         { id: 'hair_short', cat: 'hairStyle', label: 'Kurz', price: 0, minLevel: 0, color: null },
         { id: 'hair_bob', cat: 'hairStyle', label: 'Bob', price: 0, minLevel: 0, color: null },
         { id: 'hair_long', cat: 'hairStyle', label: 'Lang', price: 0, minLevel: 0, color: null },
-        { id: 'hair_curly', cat: 'hairStyle', label: 'Lockig', price: 22, minLevel: 0, color: null },
-        { id: 'hair_pony', cat: 'hairStyle', label: 'Pferdeschwanz', price: 20, minLevel: 0, color: null },
-        { id: 'hair_spiky', cat: 'hairStyle', label: 'Frech', price: 16, minLevel: 0, color: null },
-        { id: 'hair_bun', cat: 'hairStyle', label: 'Dutt', price: 24, minLevel: 0, color: null },
+        { id: 'hair_curly', cat: 'hairStyle', label: 'Lockig', price: 60, minLevel: 0, color: null },
+        { id: 'hair_pony', cat: 'hairStyle', label: 'Pferdeschwanz', price: 60, minLevel: 0, color: null },
+        { id: 'hair_spiky', cat: 'hairStyle', label: 'Frech', price: 45, minLevel: 0, color: null },
+        { id: 'hair_bun', cat: 'hairStyle', label: 'Dutt', price: 70, minLevel: 0, color: null },
 
         { id: 'color_brown', cat: 'hairColor', label: 'Braun', price: 0, minLevel: 0, color: '#6B4A2F' },
         { id: 'color_black', cat: 'hairColor', label: 'Schwarz', price: 0, minLevel: 0, color: '#2E2A33' },
         { id: 'color_blonde', cat: 'hairColor', label: 'Blond', price: 0, minLevel: 0, color: '#E8C36A' },
-        { id: 'color_red', cat: 'hairColor', label: 'Rot', price: 10, minLevel: 0, color: '#C9532F' },
-        { id: 'color_blue', cat: 'hairColor', label: 'Blau', price: 16, minLevel: 0, color: '#3E7BFA' },
-        { id: 'color_pink', cat: 'hairColor', label: 'Pink', price: 18, minLevel: 0, color: '#F062A8' },
-        { id: 'color_green', cat: 'hairColor', label: 'Grün', price: 16, minLevel: 0, color: '#37A96B' },
+        { id: 'color_red', cat: 'hairColor', label: 'Rot', price: 30, minLevel: 0, color: '#C9532F' },
+        { id: 'color_blue', cat: 'hairColor', label: 'Blau', price: 45, minLevel: 0, color: '#3E7BFA' },
+        { id: 'color_pink', cat: 'hairColor', label: 'Pink', price: 50, minLevel: 0, color: '#F062A8' },
+        { id: 'color_green', cat: 'hairColor', label: 'Grün', price: 45, minLevel: 0, color: '#37A96B' },
 
         { id: 'skin_light', cat: 'skin', label: 'Hell', price: 0, minLevel: 0, color: '#FFE0C7' },
         { id: 'skin_medium', cat: 'skin', label: 'Mittel', price: 0, minLevel: 0, color: '#F0C19A' },
@@ -73,34 +77,34 @@
         { id: 'glasses_heart', cat: 'glasses', label: 'Herzbrille', price: 0, minLevel: 0, color: '#F062A8' },
 
         { id: 'headwear_none', cat: 'headwear', label: 'Ohne', price: 0, minLevel: 0, color: null },
-        { id: 'headwear_bow', cat: 'headwear', label: 'Spangerl', price: 12, minLevel: 0, color: '#FF7A59' },
-        { id: 'headwear_cap_red', cat: 'headwear', label: 'Rote Cap', price: 16, minLevel: 0, color: '#E5484D' },
-        { id: 'headwear_cap_blue', cat: 'headwear', label: 'Blaue Cap', price: 16, minLevel: 0, color: '#3E7BFA' },
-        { id: 'headwear_beanie', cat: 'headwear', label: 'Haube', price: 18, minLevel: 0, color: '#00A88B' },
-        { id: 'headwear_party', cat: 'headwear', label: 'Partyhut', price: 20, minLevel: 0, color: '#FF7A59' },
-        { id: 'headwear_crown', cat: 'headwear', label: 'Krone', price: 30, minLevel: 2, color: '#FFC93C' },
+        { id: 'headwear_bow', cat: 'headwear', label: 'Spangerl', price: 30, minLevel: 0, color: '#FF7A59' },
+        { id: 'headwear_cap_red', cat: 'headwear', label: 'Rote Cap', price: 40, minLevel: 0, color: '#E5484D' },
+        { id: 'headwear_cap_blue', cat: 'headwear', label: 'Blaue Cap', price: 40, minLevel: 0, color: '#3E7BFA' },
+        { id: 'headwear_beanie', cat: 'headwear', label: 'Haube', price: 45, minLevel: 0, color: '#00A88B' },
+        { id: 'headwear_party', cat: 'headwear', label: 'Partyhut', price: 50, minLevel: 0, color: '#FF7A59' },
+        { id: 'headwear_crown', cat: 'headwear', label: 'Krone', price: 120, minLevel: 3, color: '#FFC93C' },
 
         { id: 'backpack_none', cat: 'backpack', label: 'Ohne', price: 0, minLevel: 0, color: null },
-        { id: 'backpack_red', cat: 'backpack', label: 'Rot', price: 16, minLevel: 0, color: '#E5484D' },
-        { id: 'backpack_blue', cat: 'backpack', label: 'Blau', price: 16, minLevel: 0, color: '#3E7BFA' },
-        { id: 'backpack_green', cat: 'backpack', label: 'Grün', price: 16, minLevel: 0, color: '#2EBB6B' },
-        { id: 'backpack_rainbow', cat: 'backpack', label: 'Regenbogen', price: 28, minLevel: 0, color: null },
-        { id: 'backpack_space', cat: 'backpack', label: 'Weltraum', price: 30, minLevel: 3, color: '#2E2A33' },
+        { id: 'backpack_red', cat: 'backpack', label: 'Rot', price: 45, minLevel: 0, color: '#E5484D' },
+        { id: 'backpack_blue', cat: 'backpack', label: 'Blau', price: 45, minLevel: 0, color: '#3E7BFA' },
+        { id: 'backpack_green', cat: 'backpack', label: 'Grün', price: 45, minLevel: 0, color: '#2EBB6B' },
+        { id: 'backpack_rainbow', cat: 'backpack', label: 'Regenbogen', price: 90, minLevel: 0, color: null },
+        { id: 'backpack_space', cat: 'backpack', label: 'Weltraum', price: 120, minLevel: 3, color: '#2E2A33' },
 
         { id: 'shirt_teal', cat: 'shirt', label: 'Türkis', price: 0, minLevel: 0, color: '#00A88B' },
-        { id: 'shirt_red', cat: 'shirt', label: 'Rot', price: 8, minLevel: 0, color: '#E5484D' },
-        { id: 'shirt_yellow', cat: 'shirt', label: 'Gelb', price: 8, minLevel: 0, color: '#FFC93C' },
-        { id: 'shirt_purple', cat: 'shirt', label: 'Lila', price: 12, minLevel: 0, color: '#6C4DF6' },
-        { id: 'shirt_green', cat: 'shirt', label: 'Grün', price: 8, minLevel: 0, color: '#2EBB6B' },
-        { id: 'shirt_star', cat: 'shirt', label: 'Sternen-Shirt', price: 18, minLevel: 0, color: '#3E7BFA' },
-        { id: 'shirt_rainbow', cat: 'shirt', label: 'Regenbogen', price: 24, minLevel: 0, color: null },
+        { id: 'shirt_red', cat: 'shirt', label: 'Rot', price: 25, minLevel: 0, color: '#E5484D' },
+        { id: 'shirt_yellow', cat: 'shirt', label: 'Gelb', price: 25, minLevel: 0, color: '#FFC93C' },
+        { id: 'shirt_purple', cat: 'shirt', label: 'Lila', price: 30, minLevel: 0, color: '#6C4DF6' },
+        { id: 'shirt_green', cat: 'shirt', label: 'Grün', price: 25, minLevel: 0, color: '#2EBB6B' },
+        { id: 'shirt_star', cat: 'shirt', label: 'Sternen-Shirt', price: 60, minLevel: 0, color: '#3E7BFA' },
+        { id: 'shirt_rainbow', cat: 'shirt', label: 'Regenbogen', price: 80, minLevel: 0, color: null },
 
         { id: 'companion_none', cat: 'companion', label: 'Ohne', price: 0, minLevel: 0, color: null },
-        { id: 'companion_bear', cat: 'companion', label: 'Teddy', price: 20, minLevel: 0, color: '#B97745' },
-        { id: 'companion_bunny', cat: 'companion', label: 'Hase', price: 22, minLevel: 0, color: '#F3D6DC' },
-        { id: 'companion_cat', cat: 'companion', label: 'Katze', price: 26, minLevel: 0, color: '#F09A4A' },
-        { id: 'companion_dog', cat: 'companion', label: 'Hund', price: 28, minLevel: 0, color: '#A97142' },
-        { id: 'companion_dragon', cat: 'companion', label: 'Drache', price: 35, minLevel: 3, color: '#39A96B' }
+        { id: 'companion_bear', cat: 'companion', label: 'Teddy', price: 50, minLevel: 0, color: '#B97745' },
+        { id: 'companion_bunny', cat: 'companion', label: 'Hase', price: 55, minLevel: 0, color: '#F3D6DC' },
+        { id: 'companion_cat', cat: 'companion', label: 'Katze', price: 70, minLevel: 0, color: '#F09A4A' },
+        { id: 'companion_dog', cat: 'companion', label: 'Hund', price: 75, minLevel: 0, color: '#A97142' },
+        { id: 'companion_dragon', cat: 'companion', label: 'Drache', price: 120, minLevel: 3, color: '#39A96B' }
     ];
 
     var ITEM_BY_ID = {};
@@ -112,6 +116,36 @@
     });
 
     var RAINBOW = ['#E5484D', '#FF8A3D', '#FFC93C', '#2EBB6B', '#3E7BFA', '#8B5CF6'];
+
+    var LOOK_PALETTE = [
+        '#6C4DF6', '#FF7A59', '#00A88B', '#3E7BFA', '#E5484D', '#FFC93C',
+        '#F062A8', '#2EBB6B', '#8B5CF6', '#FF8A3D', '#00B8D9', '#A3E635',
+        '#FB7185', '#F97316', '#14B8A6', '#6366F1', '#D946EF', '#0EA5E9',
+        '#84CC16', '#F59E0B'
+    ];
+
+    var LOOK_NAMES = [
+        'Sternen-Look', 'Wolken-Look', 'Regenbogen-Look', 'Polar-Look',
+        'Zucker-Look', 'Galaxie-Look', 'Dschungel-Look', 'Sonnen-Look',
+        'Eis-Look', 'Feuer-Look', 'Blüten-Look', 'Nebel-Look',
+        'Kometen-Look', 'Seifenblasen-Look', 'Mondlicht-Look', 'Karamell-Look',
+        'Ozean-Look', 'Wald-Look', 'Schneeflocken-Look', 'Konfetti-Look'
+    ];
+
+    var DAILY_QUESTS = [
+        { title: '10 erste richtige Antworten', target: 10, progress: function (d) { return d.firstTry; } },
+        { title: 'Eine perfekte Runde', target: 1, progress: function (d) { return d.perfect; } },
+        { title: '3 verschiedene Modi', target: 3, progress: function (d) { return d.modes.length; } }
+    ];
+
+    var MASTERY_MODES = [
+        { key: 'pyramid', label: 'Zerlegung' },
+        { key: 'house', label: 'Zahlenhaus' },
+        { key: 'equations', label: 'Rechnungen' },
+        { key: 'profi', label: 'Profi' },
+        { key: 'classicPyramid', label: 'Pyramide' },
+        { key: 'houseProfi', label: 'Haus-Profi' }
+    ];
 
     function clampInt(value, min, max, fallback) {
         var number = Number(value);
@@ -158,12 +192,112 @@
         return n === 1 ? '1 Stern' : n + ' Sterne';
     }
 
+    function profileLevel(profile) {
+        return 1 + Math.floor((profile.firstTryCorrect || 0) / LEVEL_STEP);
+    }
+
     function level() {
-        return 1 + Math.floor(state.totalCorrect / 10);
+        return profileLevel(state);
     }
 
     function correctInLevel() {
-        return state.totalCorrect % 10;
+        return (state.firstTryCorrect || 0) % LEVEL_STEP;
+    }
+
+    function todayKey() {
+        var d = new Date();
+        function pad(n) { return n < 10 ? '0' + n : String(n); }
+        return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    }
+
+    function defaultLook() {
+        return { colors: {}, shirtPattern: 'auto', backpackPattern: 'auto' };
+    }
+
+    function normalizeLook(raw) {
+        var look = defaultLook();
+        if (raw && typeof raw === 'object') {
+            var colors = raw.colors && typeof raw.colors === 'object' ? raw.colors : {};
+            LOOK_COLOR_KEYS.forEach(function (key) {
+                var value = colors[key];
+                if (typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value)) {
+                    look.colors[key] = value.toLowerCase();
+                }
+            });
+            if (LOOK_PATTERNS.indexOf(raw.shirtPattern) !== -1) look.shirtPattern = raw.shirtPattern;
+            if (LOOK_PATTERNS.indexOf(raw.backpackPattern) !== -1) look.backpackPattern = raw.backpackPattern;
+        }
+        return look;
+    }
+
+    function cloneLook(look) {
+        return normalizeLook(look);
+    }
+
+    function withLook(equipped, look) {
+        var config = Object.assign({}, equipped);
+        config.look = look || defaultLook();
+        return config;
+    }
+
+    function normalizeDaily(raw) {
+        var today = todayKey();
+        var daily = { date: today, firstTry: 0, perfect: 0, modes: [], claimed: [false, false, false] };
+        if (raw && typeof raw === 'object' && raw.date === today) {
+            daily.firstTry = clampInt(raw.firstTry, 0, 1000000000, 0);
+            daily.perfect = clampInt(raw.perfect, 0, 1000000000, 0);
+            if (Object.prototype.toString.call(raw.modes) === '[object Array]') {
+                raw.modes.forEach(function (mode) {
+                    if (MODE_KEYS.indexOf(mode) !== -1 && daily.modes.indexOf(mode) === -1) daily.modes.push(mode);
+                });
+            }
+            if (Object.prototype.toString.call(raw.claimed) === '[object Array]') {
+                for (var i = 0; i < 3; i++) daily.claimed[i] = raw.claimed[i] === true;
+            }
+        }
+        return daily;
+    }
+
+    function normalizeMastery(raw) {
+        var mastery = {};
+        if (raw && typeof raw === 'object') {
+            MODE_KEYS.forEach(function (key) {
+                if (raw[key] && typeof raw[key] === 'object') {
+                    mastery[key] = {
+                        seen: clampInt(raw[key].seen, 0, 1000000000, 0),
+                        firstTry: clampInt(raw[key].firstTry, 0, 1000000000, 0)
+                    };
+                }
+            });
+        }
+        return mastery;
+    }
+
+    function normalizeSavedLooks(raw) {
+        var looks = [];
+        if (Object.prototype.toString.call(raw) !== '[object Array]') return looks;
+        var seen = {};
+        raw.slice(-200).forEach(function (item, index) {
+            if (!item || typeof item !== 'object') return;
+            var id = typeof item.id === 'string' && item.id ? item.id : 'look' + Date.now().toString(36) + index;
+            if (seen[id]) id += '-' + index;
+            seen[id] = true;
+            looks.push({
+                id: id,
+                name: cleanProfileName(item.name) || 'Look',
+                look: normalizeLook(item.look || item),
+                createdAt: Number(item.createdAt) || Date.now()
+            });
+        });
+        return looks;
+    }
+
+    function ensureDaily() {
+        var today = todayKey();
+        if (!state.daily || state.daily.date !== today) {
+            state.daily = normalizeDaily(null);
+            saveState();
+        }
     }
 
     function isFree(item) {
@@ -188,11 +322,16 @@
             totalCorrect: 0,
             totalWrong: 0,
             bestStreak: 0,
+            firstTryCorrect: 0,
             numberSpace: 10,
             gender: 'girl',
             onboarded: false,
             owned: [],
-            equipped: Object.assign({}, DEFAULT_EQUIPPED)
+            equipped: Object.assign({}, DEFAULT_EQUIPPED),
+            look: defaultLook(),
+            savedLooks: [],
+            mastery: {},
+            daily: normalizeDaily(null)
         };
     }
 
@@ -208,9 +347,14 @@
         base.totalCorrect = clampInt(source.totalCorrect, 0, 1000000000, 0);
         base.totalWrong = clampInt(source.totalWrong, 0, 1000000000, 0);
         base.bestStreak = clampInt(source.bestStreak, 0, 1000000000, 0);
+        base.firstTryCorrect = clampInt(source.firstTryCorrect, 0, 1000000000, base.totalCorrect);
         base.numberSpace = clampInt(source.numberSpace, MIN_SPACE, MAX_SPACE, 10);
         base.gender = genderId(source.gender);
         base.onboarded = source.onboarded === true;
+        base.look = normalizeLook(source.look);
+        base.savedLooks = normalizeSavedLooks(source.savedLooks);
+        base.mastery = normalizeMastery(source.mastery);
+        base.daily = normalizeDaily(source.daily);
 
         if (Object.prototype.toString.call(source.owned) === '[object Array]') {
             var seen = {};
@@ -440,6 +584,14 @@
         return { r: (value >> 16) & 255, g: (value >> 8) & 255, b: value & 255 };
     }
 
+    function rgbToHex(r, g, b) {
+        function part(v) {
+            var n = Math.max(0, Math.min(255, Math.round(v)));
+            return (n < 16 ? '0' : '') + n.toString(16);
+        }
+        return '#' + part(r) + part(g) + part(b);
+    }
+
     function shade(hex, factor) {
         var c = hexToRgb(hex);
         return 'rgb(' + Math.min(255, Math.round(c.r * factor)) + ','
@@ -483,10 +635,15 @@
 
     function avatarSvg(cfg, options) {
         var uid = 'av' + (++avatarCounter);
-        var hair = itemColor(cfg.hairColor, '#6B4A2F');
-        var skin = itemColor(cfg.skin, '#FFE0C7');
-        var shirt = itemColor(cfg.shirt, '#00A88B');
-        var backpack = itemColor(cfg.backpack, '#3E7BFA');
+        var look = cfg.look || {};
+        var lookColors = look.colors || {};
+        function colorFor(key, id, fallback) {
+            return lookColors[key] || itemColor(id, fallback);
+        }
+        var hair = colorFor('hair', cfg.hairColor, '#6B4A2F');
+        var skin = colorFor('skin', cfg.skin, '#FFE0C7');
+        var shirt = colorFor('shirt', cfg.shirt, '#00A88B');
+        var backpack = colorFor('backpack', cfg.backpack, '#3E7BFA');
         var parts = [];
         var defs = [];
 
@@ -509,26 +666,68 @@
 
         /* backpack (behind body) */
         if (cfg.backpack !== 'backpack_none') {
-            if (cfg.backpack === 'backpack_rainbow') {
-                defs.push('<clipPath id="' + uid + '-bp"><rect x="31" y="136" width="138" height="72" rx="20"/></clipPath>');
-                add(R(31, 136, 138, 72, 20, '#F4EEF9'));
+            var bpPattern = look.backpackPattern || 'auto';
+            if (bpPattern === 'auto') {
+                if (cfg.backpack === 'backpack_rainbow') bpPattern = 'rainbow';
+                else if (cfg.backpack === 'backpack_space') bpPattern = 'space';
+                else bpPattern = 'plain';
+            }
+            var bpAccent = shade(backpack, 1.35);
+            var bpDark = shade(backpack, 0.86);
+            var pocketColor = bpPattern === 'rainbow' ? '#6C4DF6'
+                : (bpPattern === 'space' ? '#1F1B2E' : bpDark);
+
+            defs.push('<clipPath id="' + uid + '-bp"><rect x="31" y="136" width="138" height="72" rx="20"/></clipPath>');
+            add(R(31, 136, 138, 72, 20, backpack));
+
+            if (bpPattern === 'rainbow') {
+                add('<g clip-path="url(#' + uid + '-bp)">');
                 for (var bi = 0; bi < RAINBOW.length; bi++) {
-                    add(R(31 + bi * 23, 136, 23, 72, 0, RAINBOW[bi], 'clip-path="url(#' + uid + '-bp)"'));
+                    add(R(31 + bi * 23, 136, 23, 72, 0, RAINBOW[bi]));
                 }
-                add('<rect x="31" y="136" width="138" height="72" rx="20" fill="none" stroke="#FFFFFF" stroke-width="2.4"/>');
-                add(R(68, 168, 64, 29, 8, '#6C4DF6'));
-            } else {
-                add(R(31, 136, 138, 72, 20, backpack));
-                add('<rect x="31" y="136" width="138" height="72" rx="20" fill="none" stroke="' + shade(backpack, 0.82) + '" stroke-width="2.4"/>');
-                add(R(68, 168, 64, 29, 8, shade(backpack, 0.88)));
-                if (cfg.backpack === 'backpack_space') {
-                    var stars = [
-                        [44, 152, 2.4], [62, 144, 1.6], [144, 150, 2.0],
-                        [160, 172, 1.6], [50, 188, 1.8], [134, 180, 2.4]
-                    ];
-                    stars.forEach(function (s) { add(C(s[0], s[1], s[2], '#FFD84D')); });
-                    add(C(152, 164, 1.2, '#C8DCFF'));
+                add('</g>');
+            } else if (bpPattern === 'space') {
+                add('<g clip-path="url(#' + uid + '-bp)">');
+                var bpStars = [
+                    [44, 152, 2.4], [62, 144, 1.6], [144, 150, 2.0],
+                    [160, 172, 1.6], [50, 188, 1.8], [134, 180, 2.4]
+                ];
+                bpStars.forEach(function (s) { add(C(s[0], s[1], s[2], '#FFD84D')); });
+                add(C(152, 164, 1.2, '#C8DCFF'));
+                add('</g>');
+            } else if (bpPattern === 'stripes') {
+                add('<g clip-path="url(#' + uid + '-bp)">');
+                for (var bsi = 0; bsi < 6; bsi += 2) {
+                    add(R(31, 136 + bsi * 12, 138, 12, 0, bpAccent));
                 }
+                add('</g>');
+            } else if (bpPattern === 'dots') {
+                add('<g clip-path="url(#' + uid + '-bp)">');
+                var bpDots = [
+                    [48, 152, 3.2], [78, 148, 3.6], [112, 154, 3.1], [146, 150, 3.5],
+                    [60, 176, 3.4], [96, 170, 3.8], [134, 178, 3.3], [158, 186, 3.1],
+                    [45, 196, 3.2], [110, 196, 3.5]
+                ];
+                bpDots.forEach(function (d) { add(C(d[0], d[1], d[2], bpAccent)); });
+                add('</g>');
+            } else if (bpPattern === 'stars') {
+                add('<g clip-path="url(#' + uid + '-bp)">');
+                var bpStarPositions = [
+                    [48, 152, 5], [82, 148, 6], [118, 152, 5.4], [152, 148, 6.2],
+                    [62, 178, 5.6], [100, 172, 6.8], [138, 178, 5.8], [160, 190, 5],
+                    [44, 198, 4.8], [112, 198, 5.6]
+                ];
+                bpStarPositions.forEach(function (sp) {
+                    add(P(starPathD(sp[0], sp[1], sp[2], sp[2] * 0.44, 5), bpAccent));
+                });
+                add('</g>');
+            }
+
+            add('<rect x="31" y="136" width="138" height="72" rx="20" fill="none" stroke="'
+                + (bpPattern === 'rainbow' ? '#FFFFFF' : shade(backpack, 0.80)) + '" stroke-width="2.4"/>');
+            add(R(68, 168, 64, 29, 8, pocketColor));
+            if (bpPattern === 'space') {
+                add(R(68, 160, 64, 8, 4, 'rgba(255,255,255,0.35)'));
             }
         }
 
@@ -537,26 +736,70 @@
         add(R(89.6, 108, 20.8, 9, 6, shade(skin, 0.94)));
 
         /* shirt */
-        if (cfg.shirt === 'shirt_rainbow') {
-            defs.push('<clipPath id="' + uid + '-shirt"><rect x="49" y="135" width="102" height="80" rx="34"/></clipPath>');
-            add(R(49, 135, 102, 80, 34, '#F4EEF9'));
-            for (var si = 0; si < RAINBOW.length; si++) {
-                add(R(49, 135 + si * 13.4, 102, 13.4, 0, RAINBOW[si], 'clip-path="url(#' + uid + '-shirt)"'));
-            }
-            add('<rect x="49" y="135" width="102" height="80" rx="34" fill="none" stroke="#FFFFFF" stroke-width="2.4"/>');
-        } else {
-            add(R(49, 135, 102, 80, 34, shirt));
-            if (cfg.shirt === 'shirt_star') {
-                add(P(starPathD(100, 166, 17, 7.4, 5), '#FFD84D', 'stroke="' + shade('#FFD84D', 0.85) + '" stroke-width="1.6"'));
-            }
-            add('<rect x="49" y="135" width="102" height="80" rx="34" fill="none" stroke="' + shade(shirt, 0.86) + '" stroke-width="2.4"/>');
+        var shirtPattern = look.shirtPattern || 'auto';
+        if (shirtPattern === 'auto') {
+            if (cfg.shirt === 'shirt_rainbow') shirtPattern = 'rainbow';
+            else if (cfg.shirt === 'shirt_star') shirtPattern = 'singleStar';
+            else shirtPattern = 'plain';
         }
+        var shirtAccent = shade(shirt, 1.38);
+        var shirtNeedsClip = shirtPattern === 'rainbow' || shirtPattern === 'stripes'
+            || shirtPattern === 'dots' || shirtPattern === 'stars';
+        if (shirtNeedsClip) {
+            defs.push('<clipPath id="' + uid + '-shirt"><rect x="49" y="135" width="102" height="80" rx="34"/></clipPath>');
+        }
+
+        add(R(49, 135, 102, 80, 34, shirt));
+        if (shirtPattern === 'rainbow') {
+            add('<g clip-path="url(#' + uid + '-shirt)">');
+            for (var si = 0; si < RAINBOW.length; si++) {
+                add(R(49, 135 + si * 13.4, 102, 13.4, 0, RAINBOW[si]));
+            }
+            add('</g>');
+        } else if (shirtPattern === 'stripes') {
+            add('<g clip-path="url(#' + uid + '-shirt)">');
+            for (var ssi = 0; ssi < 6; ssi += 2) {
+                add(R(49, 135 + ssi * 13.4, 102, 13.4, 0, shirtAccent));
+            }
+            add('</g>');
+        } else if (shirtPattern === 'dots') {
+            add('<g clip-path="url(#' + uid + '-shirt)">');
+            var shirtDots = [
+                [66, 152, 3.2], [92, 148, 3.6], [120, 154, 3.1], [144, 150, 3.4],
+                [74, 174, 3.4], [104, 168, 3.8], [134, 176, 3.3],
+                [64, 196, 3.2], [96, 190, 3.6], [130, 196, 3.4]
+            ];
+            shirtDots.forEach(function (d) { add(C(d[0], d[1], d[2], shirtAccent)); });
+            add('</g>');
+        } else if (shirtPattern === 'stars') {
+            add('<g clip-path="url(#' + uid + '-shirt)">');
+            var shirtStars = [
+                [65, 154, 5], [95, 148, 6], [126, 152, 5.2], [146, 160, 4.6],
+                [78, 176, 5.4], [110, 170, 6.4], [138, 180, 5.2],
+                [63, 196, 4.8], [96, 192, 5.6], [130, 198, 4.8]
+            ];
+            shirtStars.forEach(function (sp) {
+                add(P(starPathD(sp[0], sp[1], sp[2], sp[2] * 0.44, 5), shirtAccent));
+            });
+            add('</g>');
+        } else if (shirtPattern === 'singleStar') {
+            add(P(starPathD(100, 166, 17, 7.4, 5), '#FFD84D',
+                'stroke="' + shade('#FFD84D', 0.85) + '" stroke-width="1.6"'));
+        }
+        add('<rect x="49" y="135" width="102" height="80" rx="34" fill="none" stroke="'
+            + (shirtPattern === 'rainbow' ? '#FFFFFF' : shade(shirt, 0.86)) + '" stroke-width="2.4"/>');
         add(P('M89 135 Q100 147 111 135 L108 135 Q100 142 92 135 Z', shade(shirt, 0.80)));
 
         /* backpack straps */
         if (cfg.backpack !== 'backpack_none') {
-            var strap = cfg.backpack === 'backpack_rainbow' ? '#6C4DF6'
-                : (cfg.backpack === 'backpack_space' ? '#1F1B2E' : shade(backpack, 0.78));
+            var strapPattern = look.backpackPattern || 'auto';
+            if (strapPattern === 'auto') {
+                if (cfg.backpack === 'backpack_rainbow') strapPattern = 'rainbow';
+                else if (cfg.backpack === 'backpack_space') strapPattern = 'space';
+                else strapPattern = 'plain';
+            }
+            var strap = strapPattern === 'rainbow' ? '#6C4DF6'
+                : (strapPattern === 'space' ? '#1F1B2E' : shade(backpack, 0.78));
             add(R(63, 138, 12, 66, 5.6, strap));
             add(R(125, 138, 12, 66, 5.6, strap));
             add(R(64.4, 172, 9.2, 8, 2.4, shade(strap, 1.35)));
@@ -628,7 +871,7 @@
         /* glasses */
         var glasses = cfg.glasses || 'glasses_none';
         if (glasses !== 'glasses_none') {
-            var gcol = itemColor(glasses, '#6C4DF6');
+            var gcol = colorFor('glasses', glasses, '#6C4DF6');
             if (glasses === 'glasses_sun') {
                 add(R(75, 73.2, 25.2, 18.8, 8, rgba(gcol, 0.86), 'stroke="' + gcol + '" stroke-width="2.8"'));
                 add(R(99.8, 73.2, 25.2, 18.8, 8, rgba(gcol, 0.86), 'stroke="' + gcol + '" stroke-width="2.8"'));
@@ -666,30 +909,30 @@
         /* headwear */
         var headwear = cfg.headwear || 'headwear_none';
         if (headwear === 'headwear_bow') {
-            var bow = itemColor(headwear, '#FF7A59');
+            var bow = colorFor('headwear', headwear, '#FF7A59');
             add('<polygon points="61,49 47,40 47,58" fill="' + bow + '"/>');
             add('<polygon points="61,49 75,40 75,58" fill="' + bow + '"/>');
             add(C(61, 49, 4.8, shade(bow, 0.85)));
         } else if (headwear === 'headwear_cap_red' || headwear === 'headwear_cap_blue') {
-            var cap = itemColor(headwear, '#E5484D');
+            var cap = colorFor('headwear', headwear, '#E5484D');
             add(P('M56.4 69 C58 27 142 27 143.6 69 Z', cap));
             add(R(60, 63, 101, 11.4, 5.6, shade(cap, 0.78)));
             add(C(100, 30, 4, shade(cap, 1.30)));
             add('<path d="M70 36 Q100 55 130 36" fill="none" stroke="' + shade(cap, 0.70) + '" stroke-width="1.8" stroke-linecap="round"/>');
         } else if (headwear === 'headwear_beanie') {
-            var beanie = itemColor(headwear, '#00A88B');
+            var beanie = colorFor('headwear', headwear, '#00A88B');
             add(P('M56 66 C57 27 143 27 144 66 Z', beanie));
             add(R(55, 59, 90, 13, 5, shade(beanie, 0.80)));
             add(C(100, 21, 11.6, shade(beanie, 1.35)));
         } else if (headwear === 'headwear_party') {
-            var party = itemColor(headwear, '#FF7A59');
+            var party = colorFor('headwear', headwear, '#FF7A59');
             add('<polygon points="85,62 115,62 100,12" fill="' + party + '"/>');
             add(C(100, 14.4, 6, '#FFD84D'));
             add(C(96, 44, 2, '#FFFFFF'));
             add(C(105, 34, 1.8, '#FFFFFF'));
             add(C(102.4, 52, 1.6, '#FFFFFF'));
         } else if (headwear === 'headwear_crown') {
-            var crown = itemColor(headwear, '#FFC93C');
+            var crown = colorFor('headwear', headwear, '#FFC93C');
             add('<polygon points="66,62 66,56 73,33 83,50 94,28 106,50 117,33 134,56 134,62" fill="'
                 + crown + '" stroke="' + shade(crown, 0.75) + '" stroke-width="2" stroke-linejoin="round"/>');
             add(C(80, 57.6, 3, '#E5484D'));
@@ -700,7 +943,7 @@
         /* companion: held plush or pet beside the avatar */
         var companion = cfg.companion || 'companion_none';
         if (companion === 'companion_bear') {
-            var bear = itemColor(companion, '#B97745');
+            var bear = colorFor('companion', companion, '#B97745');
             add(E(62, 182, 15, 18, bear));
             add(C(62, 160, 14, bear));
             add(C(50, 149, 6, bear));
@@ -717,7 +960,7 @@
             add(C(72, 196, 5, bear));
             add(E(62, 186, 8, 10, shade(bear, 1.12)));
         } else if (companion === 'companion_bunny') {
-            var bunny = itemColor(companion, '#F3D6DC');
+            var bunny = colorFor('companion', companion, '#F3D6DC');
             add('<ellipse cx="54" cy="137" rx="5" ry="15" fill="' + bunny + '" transform="rotate(-12 54 137)"/>');
             add('<ellipse cx="70" cy="137" rx="5" ry="15" fill="' + bunny + '" transform="rotate(12 70 137)"/>');
             add('<ellipse cx="54" cy="137" rx="2.2" ry="9" fill="#F5A8BC" transform="rotate(-12 54 137)"/>');
@@ -734,7 +977,7 @@
             add(C(51, 181, 4.6, bunny));
             add(C(73, 181, 4.6, bunny));
         } else if (companion === 'companion_cat') {
-            var cat = itemColor(companion, '#F09A4A');
+            var cat = colorFor('companion', companion, '#F09A4A');
             add('<path d="M163 190 Q181 190 180 176" fill="none" stroke="' + cat + '" stroke-width="4" stroke-linecap="round"/>');
             add(E(150, 184, 14, 13, cat));
             add(C(150, 166, 12, cat));
@@ -748,7 +991,7 @@
             add('<line x1="138" y1="169" x2="146" y2="170" stroke="#8C6A52" stroke-width="1" stroke-linecap="round"/>');
             add('<line x1="162" y1="169" x2="154" y2="170" stroke="#8C6A52" stroke-width="1" stroke-linecap="round"/>');
         } else if (companion === 'companion_dog') {
-            var dog = itemColor(companion, '#A97142');
+            var dog = colorFor('companion', companion, '#A97142');
             add(E(150, 184, 15, 13, dog));
             add(C(150, 166, 13, dog));
             add('<ellipse cx="138" cy="167" rx="4.4" ry="9" fill="' + shade(dog, 0.78) + '"/>');
@@ -759,7 +1002,7 @@
             add(C(155, 163, 1.7, '#332A3D'));
             add('<path d="M148 175 Q150 179 152 175" fill="none" stroke="#E36A7A" stroke-width="2" stroke-linecap="round"/>');
         } else if (companion === 'companion_dragon') {
-            var dragon = itemColor(companion, '#39A96B');
+            var dragon = colorFor('companion', companion, '#39A96B');
             add('<path d="M137 179 Q124 168 131 156 Q136 168 145 173 Z" fill="' + shade(dragon, 0.82) + '"/>');
             add('<path d="M163 179 Q176 168 169 156 Q164 168 155 173 Z" fill="' + shade(dragon, 0.82) + '"/>');
             add(E(150, 184, 14, 12, dragon));
@@ -807,17 +1050,20 @@
     }
 
     function renderHome() {
+        ensureDaily();
         $('#homeCoins').textContent = state.stars;
         $('#homeProfileName').textContent = profileLabel(state);
-        $('#homeAvatar').innerHTML = avatarSvg(state.equipped);
+        $('#homeAvatar').innerHTML = avatarSvg(withLook(state.equipped, state.look));
         var lvl = level();
         var inLevel = correctInLevel();
         $('#homeLevel').textContent = genderLabel(state.gender) + ' · Level ' + lvl;
         $('#levelBar').style.width = (inLevel / 10 * 100) + '%';
-        $('#levelHint').textContent = inLevel + ' / 10 richtige Antworten bis Level ' + (lvl + 1);
+        $('#levelHint').textContent = inLevel + ' / ' + LEVEL_STEP + ' erste richtige Antworten bis Level ' + (lvl + 1);
         $('#currentSpace').textContent = state.numberSpace;
         $('#spaceChips').innerHTML = buildSpaceChips();
-        $('#statsText').textContent = state.totalCorrect + ' richtige Antworten · Beste Serie: ' + state.bestStreak;
+        $('#statsText').textContent = state.totalCorrect + ' richtig · ' + (state.firstTryCorrect || 0) + ' beim ersten Versuch · Beste Serie: ' + state.bestStreak;
+        renderDailyQuests();
+        renderMastery();
     }
 
     function setNumberSpace(value) {
@@ -827,6 +1073,288 @@
         saveState();
         renderHome();
         showToast('Zahlenraum ' + next);
+    }
+
+    function masteryTier(record) {
+        if (!record || record.seen < 10) return null;
+        var rate = record.firstTry / record.seen;
+        if (record.seen >= 30 && rate >= 0.95) return 'gold';
+        if (record.seen >= 20 && rate >= 0.85) return 'silber';
+        if (rate >= 0.70) return 'bronze';
+        return null;
+    }
+
+    function renderMastery() {
+        var labels = { bronze: 'Bronze', silber: 'Silber', gold: 'Gold' };
+        var html = '';
+        MASTERY_MODES.forEach(function (mode) {
+            var record = state.mastery[mode.key] || { seen: 0, firstTry: 0 };
+            var tier = masteryTier(record);
+            var percent = record.seen ? Math.round(record.firstTry / record.seen * 100) : 0;
+            html += '<div class="mastery-item">'
+                + '<div class="mastery-info"><strong>' + mode.label + '</strong><span>'
+                + (record.seen
+                    ? record.firstTry + ' / ' + record.seen + ' beim ersten Versuch (' + percent + '%)'
+                    : 'Noch keine Aufgaben')
+                + '</span></div>'
+                + '<span class="mastery-tier ' + (tier || '') + '">'
+                + (tier ? labels[tier] : '–') + '</span></div>';
+        });
+        $('#masteryList').innerHTML = html;
+    }
+
+    function renderDailyQuests() {
+        ensureDaily();
+        var html = '';
+        DAILY_QUESTS.forEach(function (quest, index) {
+            var progress = Math.min(quest.target, quest.progress(state.daily));
+            var done = progress >= quest.target;
+            var claimed = state.daily.claimed[index];
+            var percent = quest.target > 0 ? Math.round(progress / quest.target * 100) : 0;
+            html += '<div class="quest-item' + (done ? ' done' : '') + '">'
+                + '<div class="quest-info"><strong>' + quest.title + '</strong><span>'
+                + progress + ' / ' + quest.target + '</span>'
+                + '<div class="quest-bar"><span style="width:' + percent + '%"></span></div></div>'
+                + (claimed
+                    ? '<span class="quest-claimed">Erledigt</span>'
+                    : (done
+                        ? '<button type="button" class="btn primary small quest-open" data-quest-claim="'
+                            + index + '">Truhe öffnen</button>'
+                        : ''))
+                + '</div>';
+        });
+        $('#dailyQuests').innerHTML = html;
+    }
+
+    function generateRandomLook() {
+        function pick(list) { return list[randInt(0, list.length - 1)]; }
+        var colors = {};
+        ['hair', 'shirt', 'headwear', 'backpack', 'glasses', 'companion'].forEach(function (key) {
+            colors[key] = pick(LOOK_PALETTE);
+        });
+        return normalizeLook({
+            colors: colors,
+            shirtPattern: pick(['plain', 'stripes', 'dots', 'stars', 'rainbow']),
+            backpackPattern: pick(['plain', 'stripes', 'dots', 'stars', 'rainbow'])
+        });
+    }
+
+    function generateLookName() {
+        return LOOK_NAMES[randInt(0, LOOK_NAMES.length - 1)];
+    }
+
+    function addSavedLook(look, name) {
+        var item = {
+            id: 'look' + newProfileId(),
+            name: cleanProfileName(name) || 'Look',
+            look: cloneLook(look),
+            createdAt: Date.now()
+        };
+        state.savedLooks.push(item);
+        if (state.savedLooks.length > 200) state.savedLooks.shift();
+        saveState();
+        return item;
+    }
+
+    function applyLook(look, showAvatar) {
+        state.look = cloneLook(look);
+        saveState();
+        closeModal();
+        if (showAvatar) {
+            openAvatar();
+        } else if (screen === 'avatar') {
+            renderAvatarScreen();
+        } else {
+            renderHome();
+        }
+        showToast('Look ausgewählt');
+    }
+
+    function applySavedLook(id) {
+        for (var i = 0; i < state.savedLooks.length; i++) {
+            if (state.savedLooks[i].id === id) {
+                applyLook(state.savedLooks[i].look, false);
+                return;
+            }
+        }
+    }
+
+    function showChest(look, name) {
+        var body = '<div class="workshop-preview">' + avatarSvg(withLook(state.equipped, look)) + '</div>'
+            + '<p>Du hast einen neuen Look gefunden: <strong>' + escapeHtml(name) + '</strong></p>'
+            + '<p class="muted small">Er ist unter „Meine Looks“ gespeichert.</p>';
+        openModal({
+            title: 'Truhe geöffnet!',
+            body: body,
+            actions: [
+                { label: 'Später', variant: 'ghost', onClick: closeModal },
+                { label: 'Anziehen', variant: 'primary', onClick: function () { applyLook(look, true); } }
+            ]
+        });
+    }
+
+    function claimQuest(index) {
+        ensureDaily();
+        var quest = DAILY_QUESTS[index];
+        if (!quest || state.daily.claimed[index]) return;
+        if (quest.progress(state.daily) < quest.target) return;
+        var look = generateRandomLook();
+        var name = generateLookName();
+        addSavedLook(look, name);
+        state.daily.claimed[index] = true;
+        saveState();
+        renderHome();
+        showChest(look, name);
+    }
+
+    function renderSavedLooks() {
+        var grid = $('#looksGrid');
+        if (!grid) return;
+        if (!state.savedLooks.length) {
+            grid.innerHTML = '<p class="muted small empty-looks">Noch keine Looks – öffne Truhen oder speichere in der Werkstatt.</p>';
+            return;
+        }
+        var html = '';
+        state.savedLooks.slice().reverse().forEach(function (saved) {
+            html += '<button type="button" class="item-card" data-look-id="' + escapeHtml(saved.id) + '">'
+                + '<span class="item-avatar">' + avatarSvg(withLook(state.equipped, saved.look)) + '</span>'
+                + '<span class="item-label">' + escapeHtml(saved.name) + '</span>'
+                + '<span class="item-status selected">Anziehen</span></button>';
+        });
+        grid.innerHTML = html;
+    }
+
+    function baseColorFor(key) {
+        switch (key) {
+            case 'hair': return itemColor(state.equipped.hairColor, '#6B4A2F');
+            case 'skin': return itemColor(state.equipped.skin, '#FFE0C7');
+            case 'glasses': return itemColor(state.equipped.glasses, '#6C4DF6');
+            case 'headwear': return itemColor(state.equipped.headwear, '#FF7A59');
+            case 'backpack': return itemColor(state.equipped.backpack, '#3E7BFA');
+            case 'shirt': return itemColor(state.equipped.shirt, '#00A88B');
+            case 'companion': return itemColor(state.equipped.companion, '#B97745');
+        }
+        return '#CCCCCC';
+    }
+
+    function effectiveColorFor(key) {
+        if (state.look && state.look.colors && state.look.colors[key]) return state.look.colors[key];
+        return baseColorFor(key);
+    }
+
+    function openWorkshop() {
+        var draft = cloneLook(state.look);
+        var labels = {
+            hair: 'Haare', skin: 'Haut', shirt: 'Shirt', headwear: 'Kopf',
+            backpack: 'Rucksack', glasses: 'Brille', companion: 'Begleiter'
+        };
+        var patternLabels = {
+            auto: 'Automatisch', plain: 'Einfarbig', stripes: 'Streifen',
+            dots: 'Punkte', stars: 'Sterne', rainbow: 'Regenbogen'
+        };
+        var patternOptions = function (selected) {
+            return LOOK_PATTERNS.map(function (pattern) {
+                return '<option value="' + pattern + '"' + (pattern === selected ? ' selected' : '') + '>'
+                    + patternLabels[pattern] + '</option>';
+            }).join('');
+        };
+
+        var body = '<div class="workshop-preview" id="workshopPreview"></div><div class="workshop-grid">';
+        LOOK_COLOR_KEYS.forEach(function (key) {
+            body += '<div class="workshop-color-row"><label for="wsColor-' + key + '">' + labels[key]
+                + '</label><input type="color" id="wsColor-' + key + '" data-ws-color="' + key
+                + '" value="' + effectiveColorFor(key) + '"></div>';
+        });
+        body += '<div class="workshop-pattern-row"><label for="wsShirtPattern">Shirt-Muster</label>'
+            + '<select id="wsShirtPattern">' + patternOptions(draft.shirtPattern) + '</select></div>';
+        body += '<div class="workshop-pattern-row"><label for="wsBackpackPattern">Rucksack-Muster</label>'
+            + '<select id="wsBackpackPattern">' + patternOptions(draft.backpackPattern) + '</select></div>';
+        body += '</div><div class="workshop-body-actions">'
+            + '<button type="button" class="btn ghost small" id="wsRandom">Zufall</button>'
+            + '<button type="button" class="btn ghost small" id="wsReset">Zurücksetzen</button>'
+            + '</div>';
+
+        function updatePreview() {
+            var preview = $('#workshopPreview');
+            if (preview) preview.innerHTML = avatarSvg(withLook(state.equipped, draft));
+        }
+
+        function syncControls() {
+            var inputs = document.querySelectorAll('[data-ws-color]');
+            for (var i = 0; i < inputs.length; i++) {
+                var key = inputs[i].getAttribute('data-ws-color');
+                inputs[i].value = draft.colors[key] || baseColorFor(key);
+            }
+            var shirt = $('#wsShirtPattern');
+            var backpack = $('#wsBackpackPattern');
+            if (shirt) shirt.value = draft.shirtPattern || 'auto';
+            if (backpack) backpack.value = draft.backpackPattern || 'auto';
+        }
+
+        function applyDraft(save) {
+            state.look = cloneLook(draft);
+            if (save) {
+                addSavedLook(state.look, generateLookName());
+                showToast('Look gespeichert');
+            } else {
+                showToast('Look angezogen');
+            }
+            saveState();
+            closeModal();
+            if (screen === 'avatar') renderAvatarScreen();
+            else renderHome();
+        }
+
+        openModal({
+            title: 'Werkstatt',
+            body: body,
+            actions: [
+                { label: 'Abbrechen', variant: 'ghost', onClick: closeModal },
+                { label: 'Speichern', variant: 'tonal', onClick: function () { applyDraft(true); } },
+                { label: 'Anwenden', variant: 'primary', onClick: function () { applyDraft(false); } }
+            ],
+            onOpen: function () {
+                updatePreview();
+                syncControls();
+                var inputs = document.querySelectorAll('[data-ws-color]');
+                for (var i = 0; i < inputs.length; i++) {
+                    inputs[i].addEventListener('input', function () {
+                        draft.colors[this.getAttribute('data-ws-color')] = this.value;
+                        updatePreview();
+                    });
+                }
+                var shirt = $('#wsShirtPattern');
+                var backpack = $('#wsBackpackPattern');
+                if (shirt) {
+                    shirt.addEventListener('change', function () {
+                        draft.shirtPattern = this.value;
+                        updatePreview();
+                    });
+                }
+                if (backpack) {
+                    backpack.addEventListener('change', function () {
+                        draft.backpackPattern = this.value;
+                        updatePreview();
+                    });
+                }
+                var random = $('#wsRandom');
+                if (random) {
+                    random.addEventListener('click', function () {
+                        draft = generateRandomLook();
+                        syncControls();
+                        updatePreview();
+                    });
+                }
+                var reset = $('#wsReset');
+                if (reset) {
+                    reset.addEventListener('click', function () {
+                        draft = defaultLook();
+                        syncControls();
+                        updatePreview();
+                    });
+                }
+            }
+        });
     }
 
     function showNumberSpaceModal() {
@@ -881,7 +1409,7 @@
     }
 
     function renderOnboarding() {
-        $('#onboardAvatar').innerHTML = avatarSvg(state.equipped);
+        $('#onboardAvatar').innerHTML = avatarSvg(withLook(state.equipped, state.look));
         $('#onboardGenderLabel').textContent = genderLabel(state.gender);
 
         var genderHtml = '';
@@ -903,7 +1431,7 @@
         var html = '';
         items.forEach(function (item) {
             var selected = state.equipped[cat] === item.id;
-            var preview = Object.assign({}, state.equipped);
+            var preview = withLook(state.equipped, state.look);
             preview[cat] = item.id;
             html += '<button type="button" class="onboard-card' + (selected ? ' selected' : '')
                 + '" data-onboard-item="' + item.id + '" data-onboard-cat="' + cat + '">'
@@ -1045,9 +1573,9 @@
         var html = '<div class="profile-list">';
         profileRoot.profiles.forEach(function (profile) {
             var isActive = profile.id === state.id;
-            var profileLevel = 1 + Math.floor(profile.totalCorrect / 10);
+            var profileLevel = 1 + Math.floor((profile.firstTryCorrect || 0) / LEVEL_STEP);
             html += '<div class="profile-item' + (isActive ? ' active' : '') + '">'
-                + '<div class="profile-avatar avatar-box">' + avatarSvg(profile.equipped) + '</div>'
+                + '<div class="profile-avatar avatar-box">' + avatarSvg(withLook(profile.equipped, profile.look)) + '</div>'
                 + '<div class="profile-meta">'
                 + '<strong>' + escapeHtml(profileLabel(profile)) + '</strong>'
                 + '<span>' + genderLabel(profile.gender) + ' · Level ' + profileLevel
@@ -1127,7 +1655,7 @@
 
     function renderAvatarScreen() {
         $('#avatarCoins').textContent = state.stars;
-        $('#bigAvatar').innerHTML = avatarSvg(state.equipped);
+        $('#bigAvatar').innerHTML = avatarSvg(withLook(state.equipped, state.look));
         renderGenderTabs();
 
         var tabs = '';
@@ -1143,7 +1671,7 @@
             var owned = isOwned(item);
             var equipped = state.equipped[selectedCategory] === item.id;
             var cardClass = equipped ? ' equipped' : (owned ? ' owned' : '');
-            var previewConfig = Object.assign({}, state.equipped);
+            var previewConfig = withLook(state.equipped, state.look);
             previewConfig[selectedCategory] = item.id;
 
             var status;
@@ -1164,6 +1692,7 @@
                 + status + '</button>';
         });
         $('#itemGrid').innerHTML = html;
+        renderSavedLooks();
     }
 
     function onItemClicked(itemId) {
@@ -1866,6 +2395,9 @@
             freeChoice: false,
             equationBags: {},
             lastEquationKey: null,
+            mistakeTasks: {},
+            sessionHadMistake: false,
+            perfectAwarded: false,
             timer: null
         };
         $('#gameTitle').textContent = gameTitle(mode, game.op);
@@ -1882,6 +2414,7 @@
         }
         clearGameTimer();
         game.accepting = true;
+        game.mistakeTasks = {};
         var n = state.numberSpace;
         if (game.mode === 'pyramidProfi') {
             game.puzzle = makeClassicPyramid(n);
@@ -1897,6 +2430,24 @@
         renderBoard();
         updateOptions();
         updateHud();
+    }
+
+    function currentTaskKey() {
+        if (!game || !game.puzzle) return '';
+        var p = game.puzzle;
+        if (p.kind === 'decomp') return 'd:' + p.activeRow + ':' + p.activeSide;
+        if (p.kind === 'classicPyramid') return 'p:' + p.activeRow + ':' + p.activeCol;
+        if (p.kind === 'house') return 'h:' + p.whole + ':' + p.left + ':' + p.right + ':' + p.slot;
+        if (p.kind === 'equation') return 'e:' + p.a + ':' + p.b + ':' + p.result + ':' + p.op + ':' + p.slot;
+        return '';
+    }
+
+    function currentModeKey() {
+        if (!game) return 'pyramid';
+        if (game.mode === 'equation') {
+            return (game.op === 'MUL' || game.op === 'DIV' || game.op === 'MIXED') ? 'profi' : 'equations';
+        }
+        return game.mode;
     }
 
     function instructionForPuzzle() {
@@ -2018,22 +2569,35 @@
 
         var p = game.puzzle;
         var freeDecomp = p.kind === 'decomp' && decompActiveInfo(p).free;
-        var bonus = 0;
+        var taskKey = currentTaskKey();
+        var firstTry = !game.mistakeTasks[taskKey];
         var earned = 0;
 
         if (!freeDecomp) {
+            ensureDaily();
             var levelBefore = level();
-            game.streak++;
-            bonus = game.streak % 5 === 0 ? 2 : 0;
-            earned = 1 + bonus;
+            var modeKey = currentModeKey();
             game.solved++;
-            game.sessionStars += earned;
             state.totalCorrect++;
-            state.stars += earned;
-            if (game.streak > state.bestStreak) state.bestStreak = game.streak;
+            if (state.daily.modes.indexOf(modeKey) === -1) state.daily.modes.push(modeKey);
+            var mastery = state.mastery[modeKey] || { seen: 0, firstTry: 0 };
+            mastery.seen++;
+            if (firstTry) {
+                mastery.firstTry++;
+                state.firstTryCorrect++;
+                state.daily.firstTry++;
+                state.stars++;
+                game.sessionStars++;
+                game.streak++;
+                if (game.streak > state.bestStreak) state.bestStreak = game.streak;
+                earned = 1;
+            } else {
+                game.streak = 0;
+            }
+            state.mastery[modeKey] = mastery;
             saveState();
 
-            if (level() > levelBefore) {
+            if (firstTry && level() > levelBefore) {
                 game.leveledUp = true;
                 soundLevel();
                 vibrate([0, 18, 40, 18]);
@@ -2062,14 +2626,14 @@
 
         if (freeDecomp) {
             setInstruction('Gut! Jetzt die Partnerzahl eintragen.', '#00A88B');
-        } else if (bonus > 0) {
-            setInstruction('Super Serie! +' + earned + ' Bonus-Sterne', '#FF7A59');
+        } else if (firstTry) {
+            setInstruction('Richtig! +1 Stern', '#2EBB6B');
         } else {
-            setInstruction('Richtig!', '#2EBB6B');
+            setInstruction('Richtig! Beim zweiten Versuch gibt es keinen Stern.', '#2EBB6B');
         }
         updateHud();
 
-        var delay = freeDecomp ? 700 : (bonus > 0 ? 1050 : 750);
+        var delay = freeDecomp ? 700 : 750;
         game.timer = setTimeout(function () {
             if (!game) return;
             if (freeDecomp) {
@@ -2104,6 +2668,8 @@
         game.accepting = false;
         clearGameTimer();
         game.streak = 0;
+        game.mistakeTasks[currentTaskKey()] = true;
+        game.sessionHadMistake = true;
         state.totalWrong++;
         saveState();
         soundWrong();
@@ -2125,12 +2691,25 @@
         game.accepting = false;
         clearGameTimer();
         updateHud();
+        ensureDaily();
+        var perfectBonus = false;
+        if (!game.sessionHadMistake && !game.perfectAwarded) {
+            game.perfectAwarded = true;
+            state.stars += 3;
+            game.sessionStars += 3;
+            state.daily.perfect++;
+            saveState();
+            perfectBonus = true;
+        }
         var mode = game.mode;
         var op = game.op;
         var sessionStars = game.sessionStars;
         var lvl = level();
         var body = '<p>Du hast in dieser Runde <strong>' + starsText(sessionStars)
             + '</strong> gesammelt.</p>';
+        if (perfectBonus) {
+            body += '<p><strong>Perfekte Runde! +3 Bonus-Sterne</strong></p>';
+        }
         if (game.leveledUp) {
             body += '<p>Level ' + lvl + ' erreicht!</p>';
         }
@@ -2313,7 +2892,7 @@
     }
 
     function encodeTransfer(source) {
-        var bytes = [0x5A, 2];
+        var bytes = [0x5A, 3];
         writeVarint(bytes, source.stars);
         writeVarint(bytes, source.totalCorrect);
         writeVarint(bytes, source.totalWrong);
@@ -2344,6 +2923,26 @@
             if (idx < 0 || idx > 255) idx = 0;
             bytes.push(idx);
         });
+
+        writeVarint(bytes, source.firstTryCorrect || source.totalCorrect || 0);
+        var colorMask = 0;
+        var colorBytes = [];
+        LOOK_COLOR_KEYS.forEach(function (key, index) {
+            var color = source.look && source.look.colors ? source.look.colors[key] : null;
+            if (color && /^#[0-9a-fA-F]{6}$/.test(color)) {
+                colorMask |= 1 << index;
+                var rgb = hexToRgb(color);
+                colorBytes.push(rgb.r, rgb.g, rgb.b);
+            }
+        });
+        bytes.push(colorMask & 0xff);
+        for (var cbi = 0; cbi < colorBytes.length; cbi++) bytes.push(colorBytes[cbi]);
+        var shirtPatternIndex = source.look ? LOOK_PATTERNS.indexOf(source.look.shirtPattern) : 0;
+        var backpackPatternIndex = source.look ? LOOK_PATTERNS.indexOf(source.look.backpackPattern) : 0;
+        if (shirtPatternIndex < 0) shirtPatternIndex = 0;
+        if (backpackPatternIndex < 0) backpackPatternIndex = 0;
+        bytes.push(shirtPatternIndex);
+        bytes.push(backpackPatternIndex);
 
         bytes.push(crc8(bytes));
         return TRANSFER_PREFIX + bytesToBase64Url(bytes);
@@ -2389,7 +2988,7 @@
         try {
             if (readByte() !== 0x5A) return null;
             var version = readByte();
-            if (version !== 1 && version !== 2) return null;
+            if (version !== 1 && version !== 2 && version !== 3) return null;
             var stars = readVarint();
             var totalCorrect = readVarint();
             var totalWrong = readVarint();
@@ -2430,10 +3029,36 @@
                 }
             });
 
+            var firstTryCorrect = null;
+            var importedLook = null;
+            if (version >= 3) {
+                firstTryCorrect = readVarint();
+                var colorMask = readByte();
+                var importedColors = {};
+                for (var ck = 0; ck < LOOK_COLOR_KEYS.length; ck++) {
+                    if (colorMask & (1 << ck)) {
+                        var red = readByte();
+                        var green = readByte();
+                        var blue = readByte();
+                        importedColors[LOOK_COLOR_KEYS[ck]] = rgbToHex(red, green, blue);
+                    }
+                }
+                var shirtPattern = LOOK_PATTERNS[readByte()] || 'auto';
+                var backpackPattern = LOOK_PATTERNS[readByte()] || 'auto';
+                importedLook = normalizeLook({
+                    colors: importedColors,
+                    shirtPattern: shirtPattern,
+                    backpackPattern: backpackPattern
+                });
+            }
+
             var genders = ['girl', 'boy'];
             var next = defaultState();
             next.name = cleanProfileName(name) || 'Importiertes Profil';
             next.stars = clampInt(stars, 0, 1000000000, 0);
+            next.firstTryCorrect = firstTryCorrect == null
+                ? next.totalCorrect
+                : clampInt(firstTryCorrect, 0, 1000000000, 0);
             next.totalCorrect = clampInt(totalCorrect, 0, 1000000000, 0);
             next.totalWrong = clampInt(totalWrong, 0, 1000000000, 0);
             next.bestStreak = clampInt(bestStreak, 0, 1000000000, 0);
@@ -2442,6 +3067,7 @@
             next.onboarded = (flags & 1) === 1;
             next.owned = owned;
             next.equipped = Object.assign({}, DEFAULT_EQUIPPED, equipped);
+            next.look = importedLook || defaultLook();
             return next;
         } catch (e) {
             return null;
@@ -2485,6 +3111,8 @@
         var body = '<p class="muted">Scanne diesen QR-Code mit dem anderen Handy. '
             + 'Der Link öffnet Zahlenzauber und fügt das Profil <strong>'
             + escapeHtml(profileLabel(state)) + '</strong> dort als neues Profil hinzu.</p>'
+            + '<p class="muted small">Übertragen werden Fortschritt, Avatar-Farben und Muster. '
+            + 'Gespeicherte Looks, Meisterschaft und Tagesquests bleiben auf diesem Gerät.</p>'
             + '<div class="qr-box">' + qrSvgFor(url) + '</div>'
             + '<p class="muted small">Oder Code manuell eingeben:</p>'
             + '<p class="qr-code-text">' + escapeHtml(code) + '</p>';
@@ -2569,7 +3197,7 @@
     }
 
     function showImportConfirm(decoded) {
-        var importedLevel = 1 + Math.floor(decoded.totalCorrect / 10);
+        var importedLevel = 1 + Math.floor((decoded.firstTryCorrect || decoded.totalCorrect || 0) / LEVEL_STEP);
         var name = cleanProfileName(decoded.name) || 'Importiertes Profil';
         var body = '<p>Profil <strong>' + escapeHtml(name) + '</strong> wird als neues Profil hinzugefügt:</p>'
             + '<p><strong>' + genderLabel(decoded.gender) + ' · Level ' + importedLevel
@@ -2807,6 +3435,37 @@
         target = event.target.closest('#settingsBtn');
         if (target) {
             showNumberSpaceModal();
+            return;
+        }
+
+        target = event.target.closest('[data-quest-claim]');
+        if (target) {
+            ensureAudio();
+            claimQuest(Number(target.getAttribute('data-quest-claim')));
+            return;
+        }
+
+        target = event.target.closest('#workshopBtn');
+        if (target) {
+            ensureAudio();
+            openWorkshop();
+            return;
+        }
+
+        target = event.target.closest('#randomLookBtn');
+        if (target) {
+            ensureAudio();
+            state.look = generateRandomLook();
+            saveState();
+            renderAvatarScreen();
+            showToast('Zufalls-Look');
+            return;
+        }
+
+        target = event.target.closest('[data-look-id]');
+        if (target) {
+            ensureAudio();
+            applySavedLook(target.getAttribute('data-look-id'));
             return;
         }
 
