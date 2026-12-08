@@ -1254,17 +1254,9 @@
         if (side === 0) {
             row.left = value;
             row.filledLeft = true;
-            if (row.missingRight && !row.filledRight) {
-                row.right = complement;
-                row.filledRight = true;
-            }
         } else {
             row.right = value;
             row.filledRight = true;
-            if (row.missingLeft && !row.filledLeft) {
-                row.left = complement;
-                row.filledLeft = true;
-            }
         }
 
         selectNextDecomp(p);
@@ -1699,7 +1691,7 @@
             game.freeChoice = info.free;
             if (info.free) {
                 game.correct = null;
-                setInstruction('Wähle eine Zahl. Der Partner wird automatisch ergänzt.', '');
+                setInstruction('Wähle eine Zahl. Danach fehlt noch die Partnerzahl.', '');
                 renderAnswers(freeChoiceOptions(p.target));
             } else {
                 game.correct = info.correct;
@@ -1771,29 +1763,38 @@
         clearGameTimer();
         button.classList.add('correct');
 
-        var levelBefore = level();
-        game.streak++;
-        var bonus = game.streak % 5 === 0 ? 2 : 0;
-        var earned = 1 + bonus;
-        game.solved++;
-        game.sessionStars += earned;
-        state.totalCorrect++;
-        state.stars += earned;
-        if (game.streak > state.bestStreak) state.bestStreak = game.streak;
-        saveState();
+        var p = game.puzzle;
+        var freeDecomp = p.kind === 'decomp' && decompActiveInfo(p).free;
+        var bonus = 0;
+        var earned = 0;
 
-        if (level() > levelBefore) {
-            game.leveledUp = true;
-            soundLevel();
-            vibrate([0, 18, 40, 18]);
-            showToast('Level ' + level() + ' erreicht!');
+        if (!freeDecomp) {
+            var levelBefore = level();
+            game.streak++;
+            bonus = game.streak % 5 === 0 ? 2 : 0;
+            earned = 1 + bonus;
+            game.solved++;
+            game.sessionStars += earned;
+            state.totalCorrect++;
+            state.stars += earned;
+            if (game.streak > state.bestStreak) state.bestStreak = game.streak;
+            saveState();
+
+            if (level() > levelBefore) {
+                game.leveledUp = true;
+                soundLevel();
+                vibrate([0, 18, 40, 18]);
+                showToast('Level ' + level() + ' erreicht!');
+            } else {
+                soundCorrect();
+                vibrate(18);
+            }
         } else {
-            soundCorrect();
-            vibrate(18);
+            ensureAudio();
+            tone(520, 0.11, 'sine', 0.04, 0);
+            vibrate(10);
         }
 
-        var p = game.puzzle;
-        var freeDecomp = false;
         var complement = 0;
         if (p.kind === 'decomp') {
             var filled = fillDecomp(p, value);
@@ -1806,18 +1807,23 @@
             renderBoard();
         }
 
-        if (bonus > 0) {
+        if (freeDecomp) {
+            setInstruction('Gut! Jetzt die Partnerzahl eintragen.', '#00A88B');
+        } else if (bonus > 0) {
             setInstruction('Super Serie! +' + earned + ' Bonus-Sterne', '#FF7A59');
-        } else if (freeDecomp) {
-            setInstruction('Richtig! ' + value + ' + ' + complement + ' = ' + p.target, '#2EBB6B');
         } else {
             setInstruction('Richtig!', '#2EBB6B');
         }
         updateHud();
 
-        var delay = bonus > 0 ? 1050 : 750;
+        var delay = freeDecomp ? 700 : (bonus > 0 ? 1050 : 750);
         game.timer = setTimeout(function () {
             if (!game) return;
+            if (freeDecomp) {
+                game.accepting = true;
+                updateOptions();
+                return;
+            }
             if (game.solved >= SESSION_GOAL) {
                 showCompletion();
             } else if (game.puzzle.kind === 'decomp') {
