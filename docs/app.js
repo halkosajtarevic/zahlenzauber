@@ -1693,6 +1693,30 @@
 
     /* ---------------- navigation ---------------- */
 
+    function pushHistory(name) {
+        if (window.history && history.pushState) {
+            history.pushState({ screen: name }, '');
+        }
+    }
+
+    function handlePopState(event) {
+        var state = event.state || { screen: 'home' };
+        var target = state.screen || 'home';
+        if (modalState.open) closeModal();
+        if (target === 'avatar') {
+            setScreen('avatar');
+            renderAvatarScreen();
+            return;
+        }
+        clearGameTimer();
+        stopSpeech();
+        game = null;
+        setScreen('home');
+        renderHome();
+    }
+
+
+
     function setScreen(name) {
         screen = name;
         $('#homeScreen').classList.toggle('hidden', name !== 'home');
@@ -1707,6 +1731,16 @@
         clearGameTimer();
         stopSpeech();
         game = null;
+        if (window.history && history.state && history.state.screen && history.state.screen !== 'home') {
+            history.back();
+            setTimeout(function () {
+                if (screen !== 'home') {
+                    setScreen('home');
+                    renderHome();
+                }
+            }, 180);
+            return;
+        }
         setScreen('home');
         renderHome();
     }
@@ -1715,7 +1749,9 @@
         ensureAudio();
         stopSpeech();
         selectedCategory = 'hairStyle';
+        var wasAvatar = screen === 'avatar';
         setScreen('avatar');
+        if (!wasAvatar) pushHistory('avatar');
         renderAvatarScreen();
     }
 
@@ -2587,7 +2623,36 @@
     }
 
     function visualModeNow() {
-        return game ? game.visualMode : 'digits';
+        return game ? (game.effectiveVisual || game.visualMode || 'digits') : 'digits';
+    }
+
+    function taskValueMax(p) {
+        if (!p) return 0;
+        if (p.kind === 'decomp') return Math.max(p.left, p.right);
+        if (p.kind === 'classicPyramid') {
+            var max = 0;
+            for (var r = 0; r < p.base; r++) {
+                for (var c = 0; c < p.values[r].length; c++) {
+                    if (p.values[r][c] > max) max = p.values[r][c];
+                }
+            }
+            return max;
+        }
+        if (p.kind === 'house') return Math.max(p.whole, Math.max(p.left, p.right));
+        if (p.kind === 'equation') return Math.max(p.a, Math.max(p.b, p.result));
+        if (p.kind === 'neighbor') return Math.max(p.target, p.answer);
+        if (p.kind === 'compare') return Math.max(p.a, p.b);
+        if (p.kind === 'numberLine') return 99;
+        return 0;
+    }
+
+    function applyEffectiveVisual() {
+        if (!game || !game.puzzle) return;
+        var p = game.puzzle;
+        var useSymbols = game.mode !== 'numberLine'
+            && game.visualMode && game.visualMode !== 'digits'
+            && taskValueMax(p) <= 6;
+        game.effectiveVisual = useSymbols ? game.visualMode : 'digits';
     }
 
     /* ---------------- board rendering ---------------- */
@@ -2785,7 +2850,9 @@
             timer: null
         };
         $('#gameTitle').textContent = gameTitle(mode, game.op, game.numberGameType);
+        var wasGame = screen === 'game';
         setScreen('game');
+        if (!wasGame) pushHistory('game');
         updateHud();
         newRound();
     }
@@ -2824,6 +2891,7 @@
         } else {
             game.puzzle = makeDecomp(n);
         }
+        applyEffectiveVisual();
         renderBoard();
         updateOptions();
         updateHud();
@@ -2931,24 +2999,34 @@
             }
             game.freeChoice = false;
             game.correct = classicAnswer(p);
+            var classicMax = game.effectiveVisual === 'digits' ? state.numberSpace : 6;
             setInstruction(instructionForPuzzle(), '', spokenInstructionForPuzzle());
-            renderAnswers(numberOptions(game.correct, state.numberSpace));
+            renderAnswers(numberOptions(game.correct, classicMax));
             return;
         }
         if (p.kind === 'decomp') {
             game.freeChoice = false;
             game.correct = decompAnswer(p);
+            var decompMax = game.effectiveVisual === 'digits' ? p.target : 6;
             setInstruction(instructionForPuzzle(), '', spokenInstructionForPuzzle());
-            renderAnswers(numberOptions(game.correct, p.target));
+            renderAnswers(numberOptions(game.correct, decompMax));
             return;
         }
         if (p.kind === 'neighbor' || p.kind === 'compare') {
             game.freeChoice = false;
             game.correct = p.answer;
+            var senseMax;
+            if (game.effectiveVisual === 'digits') {
+                senseMax = p.kind === 'compare'
+                    ? p.numberSpace
+                    : Math.max(p.numberSpace, p.target + 1);
+            } else {
+                senseMax = 6;
+            }
             setInstruction(instructionForPuzzle(), '', spokenInstructionForPuzzle());
             renderAnswers(p.kind === 'compare'
-                ? compareOptions(p.a, p.b, p.numberSpace)
-                : numberOptions(p.answer, p.numberSpace));
+                ? compareOptions(p.a, p.b, senseMax)
+                : numberOptions(p.answer, senseMax));
             return;
         }
         if (p.kind === 'numberLine') {
@@ -2969,8 +3047,9 @@
         } else {
             game.correct = equationAnswer(p);
         }
+        var defaultMax = game.effectiveVisual === 'digits' ? state.numberSpace : 6;
         setInstruction(instructionForPuzzle(), '', spokenInstructionForPuzzle());
-        renderAnswers(numberOptions(game.correct, state.numberSpace));
+        renderAnswers(numberOptions(game.correct, defaultMax));
     }
 
     function renderAnswers(options) {
@@ -3237,74 +3316,6 @@
             piece.style.transform = 'rotate(' + randInt(0, 180) + 'deg)';
             root.appendChild(piece);
         }
-    }
-
-    function showNumberSenseDialog() {
-        openModal({
-            title: 'Nachbarn & Vergleichen',
-            body: '<p class="choice-hint">Wähle, was du üben möchtest.</p>',
-            actions: [
-                {
-                    label: 'Nachbarzahlen',
-                    variant: 'tonal',
-                    onClick: function () {
-                        closeModal();
-                        startGame('numberSense', null, 'neighbors');
-                    }
-                },
-                {
-                    label: 'Größer / Kleiner',
-                    variant: 'tonal',
-                    onClick: function () {
-                        closeModal();
-                        startGame('numberSense', null, 'compare');
-                    }
-                },
-                {
-                    label: 'Gemischt',
-                    variant: 'tonal',
-                    onClick: function () {
-                        closeModal();
-                        startGame('numberSense', null, 'mixed');
-                    }
-                }
-            ],
-            stack: true
-        });
-    }
-
-    function showOperationModal(advanced) {
-        var ops = advanced
-            ? [
-                { id: 'MUL', label: 'Mal (×)' },
-                { id: 'DIV', label: 'Geteilt (÷)' },
-                { id: 'MIXED', label: 'Gemischt (± × ÷)' }
-            ]
-            : [
-                { id: 'ADD', label: 'Plus (+)' },
-                { id: 'SUB', label: 'Minus (−)' },
-                { id: 'ADD_SUB', label: 'Plus & Minus (±)' }
-            ];
-        var actions = ops.map(function (op) {
-            return {
-                label: op.label,
-                variant: 'tonal',
-                onClick: function () {
-                    closeModal();
-                    startGame('equation', op.id);
-                }
-            };
-        });
-        var hint = 'Wähle, was du rechnen möchtest.';
-        if (advanced && state.numberSpace < 10) {
-            hint = 'Tipp: Für mehr Abwechslung bei Mal/Geteilt einen größeren Zahlenraum wählen.';
-        }
-        openModal({
-            title: 'Rechnungsart wählen',
-            body: '<p class="choice-hint">' + hint + '</p>',
-            actions: actions,
-            stack: true
-        });
     }
 
     /* ---------------- transfer (QR / code) ---------------- */
@@ -4011,10 +4022,10 @@
             else if (mode === 'house') startGame('house');
             else if (mode === 'house-profi') startGame('houseProfi');
             else if (mode === 'pyramid-profi') startGame('pyramidProfi');
-            else if (mode === 'number-sense') showNumberSenseDialog();
+            else if (mode === 'number-sense') startGame('numberSense', null, 'mixed');
             else if (mode === 'number-line') startGame('numberLine');
-            else if (mode === 'equations') showOperationModal(false);
-            else if (mode === 'profi') showOperationModal(true);
+            else if (mode === 'equations') startGame('equation', 'ADD_SUB');
+            else if (mode === 'profi') startGame('equation', 'MIXED');
             return;
         }
 
@@ -4229,11 +4240,11 @@
             return true;
         }
         if (mode === 'equations') {
-            startGame('equation', 'ADD');
+            startGame('equation', 'ADD_SUB');
             return true;
         }
         if (mode === 'profi') {
-            startGame('equation', 'MUL');
+            startGame('equation', 'MIXED');
             return true;
         }
         if (screenParam === 'avatar') {
@@ -4259,6 +4270,10 @@
 
     setScreen('home');
     renderHome();
+    if (window.history && history.replaceState) {
+        history.replaceState({ screen: 'home' }, '', window.location.href);
+    }
+    window.addEventListener('popstate', handlePopState);
     hideStoreUiInWebView();
     setupInstall();
     registerServiceWorker();
