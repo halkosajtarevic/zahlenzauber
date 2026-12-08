@@ -14,8 +14,8 @@
     "categories": ["education", "kids"],
     "shortcuts": [
         {
-            "name": "Zahlenpyramide",
-            "short_name": "Pyramide",
+            "name": "Zahlenzerlegung",
+            "short_name": "Zerlegung",
             "url": "./?mode=pyramid",
             "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
         },

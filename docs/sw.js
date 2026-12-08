@@ -1,9 +1,10 @@
-var CACHE_NAME = 'zahlenzauber-v2';
+var CACHE_NAME = 'zahlenzauber-v5';
 var ASSETS = [
     './',
     './index.html',
     './styles.css',
     './app.js',
+    './vendor/qrcode.js',
     './manifest.json',
     './icons/icon-192.png',
     './icons/icon-512.png',
@@ -11,12 +12,16 @@ var ASSETS = [
     './icons/apple-touch-icon.png'
 ];
 
+self.addEventListener('message', function (event) {
+    if (event.data && event.data.type === 'SKIP_WAITING') {
+        self.skipWaiting();
+    }
+});
+
 self.addEventListener('install', function (event) {
     event.waitUntil(
         caches.open(CACHE_NAME).then(function (cache) {
             return cache.addAll(ASSETS);
-        }).then(function () {
-            return self.skipWaiting();
         })
     );
 });

@@ -23,7 +23,8 @@
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/></symbol>
     <symbol id="i-pyramid" viewBox="0 0 24 24"><path d="M12 2 3 21h18L12 2zm0 5.2 4.2 8.3H7.8L12 7.2z"/><path d="M4.5 21.5h15V23h-15z"/></symbol>
     <symbol id="i-house" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></symbol>
-    <symbol id="i-calc" viewBox="0 0 24 24"><path d="M5 3h2v6H5z"/><path d="M3 5h6v2H3z"/><path d="M13 16h8v2h-8z"/><path d="M16 12h2v8h-2z"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><path d="M3 3h7.5v7.5H3zM13.5 3H21v7.5h-7.5zM3 13.5h7.5V21H3zM13.5 13.5H21V21h-7.5z"/></symbol>
+    <symbol id="i-calc" viewBox="0 0 24 24"><path d="M5 3h2v6H5z"/><path d="M3 5h6v2H3z"/><path d="M13 16h8v2h-8z"/></symbol>
     <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></symbol>
@@ -74,8 +75,8 @@
                 <h2 class="section-title">Was möchtest du üben?</h2>
                 <div class="modes">
                     <button type="button" class="mode-card" data-mode="pyramid">
-                        <span class="mode-icon tone-primary"><svg class="icon" aria-hidden="true"><use href="#i-pyramid"></use></svg></span>
-                        <span class="mode-text"><strong>Zahlenpyramide</strong><small>Fülle die fehlenden Steine</small></span>
+                        <span class="mode-icon tone-primary"><svg class="icon" aria-hidden="true"><use href="#i-grid"></use></svg></span>
+                        <span class="mode-text"><strong>Zahlenzerlegung</strong><small>Alle Paare einer Zahl</small></span>
                         <svg class="icon mode-arrow" aria-hidden="true"><use href="#i-arrow"></use></svg>
                     </button>
                     <button type="button" class="mode-card" data-mode="house">
@@ -88,9 +89,26 @@
                         <span class="mode-text"><strong>Rechnungen</strong><small>Plus und Minus</small></span>
                         <svg class="icon mode-arrow" aria-hidden="true"><use href="#i-arrow"></use></svg>
                     </button>
+                </div>
+            </section>
+
+            <section class="section profi-section">
+                <h2 class="section-title">Profi</h2>
+                <p class="muted small profi-hint">Für geübte Rechner – jederzeit offen.</p>
+                <div class="modes">
                     <button type="button" class="mode-card" data-mode="profi">
                         <span class="mode-icon tone-blue"><svg class="icon" aria-hidden="true"><use href="#i-bolt"></use></svg></span>
-                        <span class="mode-text"><strong>Profi</strong><small>Mal und Geteilt</small></span>
+                        <span class="mode-text"><strong>Mal &amp; Geteilt</strong><small>Rechnungen für Profis</small></span>
+                        <svg class="icon mode-arrow" aria-hidden="true"><use href="#i-arrow"></use></svg>
+                    </button>
+                    <button type="button" class="mode-card" data-mode="house-profi">
+                        <span class="mode-icon tone-blue"><svg class="icon" aria-hidden="true"><use href="#i-house"></use></svg></span>
+                        <span class="mode-text"><strong>Haus-Profi</strong><small>Das Ganze aus den Teilen finden</small></span>
+                        <svg class="icon mode-arrow" aria-hidden="true"><use href="#i-arrow"></use></svg>
+                    </button>
+                    <button type="button" class="mode-card" data-mode="pyramid-profi">
+                        <span class="mode-icon tone-blue"><svg class="icon" aria-hidden="true"><use href="#i-pyramid"></use></svg></span>
+                        <span class="mode-text"><strong>Zahlenpyramide</strong><small>Klassische Pyramide</small></span>
                         <svg class="icon mode-arrow" aria-hidden="true"><use href="#i-arrow"></use></svg>
                     </button>
                 </div>
@@ -98,10 +116,56 @@
 
             <p id="statsText" class="stats muted"></p>
 
+            <section class="section transfer-section">
+                <h2 class="section-title">Fortschritt übertragen</h2>
+                <p class="muted small transfer-hint">Sterne, Level und Avatar auf ein anderes Handy bringen.</p>
+                <div class="transfer-buttons">
+                    <button type="button" class="btn tonal small" id="showQrBtn">QR-Code zeigen</button>
+                    <button type="button" class="btn ghost small" id="importBtn">Code eingeben</button>
+                </div>
+            </section>
+
             <div id="installWrap" class="install-wrap hidden">
                 <button type="button" class="btn tonal small" id="installBtn">App installieren</button>
             </div>
             <p id="installNote" class="install-note muted small">Als App installierbar: auf Android über den Installieren-Button, auf dem iPhone über Teilen → Zum Home-Bildschirm. Nach dem ersten Laden funktioniert alles offline.</p>
+        </div>
+    </section>
+
+    <section id="onboardingScreen" class="screen onboarding-screen hidden">
+        <div class="container onboarding-container">
+            <header class="onboarding-head">
+                <h1>Willkommen bei Zahlenzauber</h1>
+                <p class="muted">Erstelle deinen Helden – du kannst ihn später jederzeit ändern.</p>
+            </header>
+
+            <div class="onboarding-avatar">
+                <div id="onboardAvatar" class="avatar-box"></div>
+            </div>
+            <p id="onboardGenderLabel" class="onboard-gender-label"></p>
+
+            <section class="onboard-block">
+                <h2 class="section-title">Geschlecht</h2>
+                <div id="onboardGender" class="chips"></div>
+            </section>
+            <section class="onboard-block">
+                <h2 class="section-title">Hautfarbe</h2>
+                <div id="onboardSkin" class="onboard-strip"></div>
+            </section>
+            <section class="onboard-block">
+                <h2 class="section-title">Frisur</h2>
+                <div id="onboardHair" class="onboard-strip"></div>
+            </section>
+            <section class="onboard-block">
+                <h2 class="section-title">Haarfarbe</h2>
+                <div id="onboardHairColor" class="onboard-strip"></div>
+            </section>
+            <section class="onboard-block">
+                <h2 class="section-title">Brille</h2>
+                <div id="onboardGlasses" class="onboard-strip"></div>
+            </section>
+
+            <button type="button" class="btn primary onboarding-done" id="onboardDone">Los geht's</button>
         </div>
     </section>
 
@@ -151,6 +215,11 @@
             </div>
             <p id="avatarHint" class="muted center">Wähle ein Teil zum Anprobieren oder Freischalten.</p>
 
+            <div class="gender-select">
+                <h2 class="section-title">Geschlecht</h2>
+                <div id="genderTabs" class="chips"></div>
+            </div>
+
             <div id="categoryTabs" class="chips category-tabs"></div>
             <div id="itemGrid" class="item-grid"></div>
         </div>
@@ -167,8 +236,20 @@
     </div>
 </div>
 
+<div id="updateBanner" class="update-banner hidden" role="status" aria-live="polite">
+    <div class="update-text">
+        <strong>Neue Version verfügbar</strong>
+        <small>Mit den neuesten Verbesserungen.</small>
+    </div>
+    <div class="update-actions">
+        <button type="button" class="btn ghost small" id="updateLaterBtn">Später</button>
+        <button type="button" class="btn primary small" id="updateNowBtn">Jetzt aktualisieren</button>
+    </div>
+</div>
+
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
+<script src="vendor/qrcode.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
