@@ -1,4 +1,4 @@
-var CACHE_NAME = 'zahlenzauber-v1';
+var CACHE_NAME = 'zahlenzauber-v2';
 var ASSETS = [
     './',
     './index.html',

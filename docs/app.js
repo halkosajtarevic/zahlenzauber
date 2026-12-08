@@ -1729,7 +1729,7 @@
 
     function hideStoreUiInWebView() {
         if (!/\bwv\b/.test(navigator.userAgent)) return;
-        ['installWrap', 'installNote', 'apkWrap'].forEach(function (id) {
+        ['installWrap', 'installNote'].forEach(function (id) {
             var el = document.getElementById(id);
             if (el) el.classList.add('hidden');
         });

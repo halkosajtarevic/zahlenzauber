@@ -733,12 +733,6 @@ button:focus-visible,
     line-height: 1.45;
 }
 
-.apk-wrap {
-    display: flex;
-    justify-content: center;
-    margin-top: 10px;
-}
-
 .confetti {
     position: absolute;
     top: -16px;
