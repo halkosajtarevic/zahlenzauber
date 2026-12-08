@@ -2153,19 +2153,21 @@
     }
 
     function makeNumberLine(n) {
-        var maxTarget = Math.min(n - 1, Math.floor(n / 10) * 10 - 1);
-        if (maxTarget < 11) maxTarget = 11;
-        var target = 0;
+        var maxTarget;
+        if (n < 10) maxTarget = n;
+        else if (n < 20) maxTarget = 9;
+        else maxTarget = Math.min(n - 1, Math.floor(n / 10) * 10 - 1);
+        var target = 1;
         var attempts = 0;
         do {
-            target = randInt(11, maxTarget);
+            target = randInt(1, Math.max(1, maxTarget));
             attempts++;
         } while (target % 10 === 0 && attempts < 200);
-        if (target % 10 === 0) target = maxTarget;
+        if (target % 10 === 0) target = Math.max(1, maxTarget - 1);
         var lowerTen = Math.floor(target / 10) * 10;
         var upperTen = lowerTen + 10;
         var start = Math.max(0, target - 12);
-        var end = Math.min(n, start + 24);
+        var end = Math.min(Math.max(n, upperTen), start + 24);
         var slots = [
             { id: 'prev', value: target - 1, filled: false },
             { id: 'next', value: target + 1, filled: false },
@@ -2758,10 +2760,6 @@
     function startGame(mode, op, numberGameType) {
         ensureAudio();
         stopSpeech();
-        if (mode === 'numberLine' && state.numberSpace < 20) {
-            showToast('Für den Zahlenstrahl bitte einen Zahlenraum ab 20 wählen.');
-            return;
-        }
         closeModal();
         clearGameTimer();
         game = {
@@ -2960,8 +2958,9 @@
             }
             game.freeChoice = false;
             game.correct = numberLineAnswer(p);
+            var numberLineMax = Math.max(p.numberSpace, p.upperTen, p.target + 1);
             setInstruction(instructionForPuzzle(), '', spokenInstructionForPuzzle());
-            renderAnswers(numberOptions(game.correct, p.numberSpace));
+            renderAnswers(numberOptions(game.correct, numberLineMax));
             return;
         }
         game.freeChoice = false;
