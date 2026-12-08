@@ -1101,3 +1101,5 @@ button:focus-visible,
 @media (min-width: 1000px) {
     .modes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+.version-note { text-align: center; margin: 10px 0 0; opacity: 0.8; }
