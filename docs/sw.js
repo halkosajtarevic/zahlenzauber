@@ -1,4 +1,4 @@
-var CACHE_NAME = 'zahlenzauber-v5';
+var CACHE_NAME = 'zahlenzauber-v6-migration';
 var ASSETS = [
     './',
     './index.html',
@@ -22,6 +22,8 @@ self.addEventListener('install', function (event) {
     event.waitUntil(
         caches.open(CACHE_NAME).then(function (cache) {
             return cache.addAll(ASSETS);
+        }).then(function () {
+            return self.skipWaiting();
         })
     );
 });
@@ -29,12 +31,24 @@ self.addEventListener('install', function (event) {
 self.addEventListener('activate', function (event) {
     event.waitUntil(
         caches.keys().then(function (keys) {
+            var isUpdate = keys.some(function (key) {
+                return key !== CACHE_NAME;
+            });
             return Promise.all(keys.map(function (key) {
                 if (key !== CACHE_NAME) return caches.delete(key);
                 return null;
-            }));
-        }).then(function () {
-            return self.clients.claim();
+            })).then(function () {
+                return self.clients.claim();
+            }).then(function () {
+                if (!isUpdate) return null;
+                return self.clients.matchAll({ type: 'window' }).then(function (clients) {
+                    clients.forEach(function (client) {
+                        try {
+                            if (client.navigate) client.navigate(client.url);
+                        } catch (e) { /* ignore */ }
+                    });
+                });
+            });
         })
     );
 });
