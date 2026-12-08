@@ -1,0 +1,1754 @@
+(function () {
+    'use strict';
+
+    var STORAGE_KEY = 'zahlenzauber.v1';
+    var SESSION_GOAL = 10;
+    var MIN_SPACE = 3;
+    var MAX_SPACE = 1000;
+    var PRESETS = [5, 10, 20, 50, 100];
+
+    var CATEGORIES = [
+        { id: 'hairStyle', label: 'Frisur' },
+        { id: 'hairColor', label: 'Haarfarbe' },
+        { id: 'skin', label: 'Hautfarbe' },
+        { id: 'glasses', label: 'Brille' },
+        { id: 'headwear', label: 'Kopf' },
+        { id: 'backpack', label: 'Rucksack' },
+        { id: 'shirt', label: 'Shirt' }
+    ];
+
+    var DEFAULT_EQUIPPED = {
+        hairStyle: 'hair_short',
+        hairColor: 'color_brown',
+        skin: 'skin_light',
+        glasses: 'glasses_none',
+        headwear: 'headwear_none',
+        backpack: 'backpack_none',
+        shirt: 'shirt_teal'
+    };
+
+    var ITEMS = [
+        { id: 'hair_short', cat: 'hairStyle', label: 'Kurz', price: 0, minLevel: 0, color: null },
+        { id: 'hair_bob', cat: 'hairStyle', label: 'Bob', price: 12, minLevel: 0, color: null },
+        { id: 'hair_long', cat: 'hairStyle', label: 'Lang', price: 18, minLevel: 0, color: null },
+        { id: 'hair_curly', cat: 'hairStyle', label: 'Lockig', price: 22, minLevel: 0, color: null },
+        { id: 'hair_pony', cat: 'hairStyle', label: 'Pferdeschwanz', price: 20, minLevel: 0, color: null },
+        { id: 'hair_spiky', cat: 'hairStyle', label: 'Frech', price: 16, minLevel: 0, color: null },
+        { id: 'hair_bun', cat: 'hairStyle', label: 'Dutt', price: 24, minLevel: 0, color: null },
+
+        { id: 'color_brown', cat: 'hairColor', label: 'Braun', price: 0, minLevel: 0, color: '#6B4A2F' },
+        { id: 'color_black', cat: 'hairColor', label: 'Schwarz', price: 8, minLevel: 0, color: '#2E2A33' },
+        { id: 'color_blonde', cat: 'hairColor', label: 'Blond', price: 8, minLevel: 0, color: '#E8C36A' },
+        { id: 'color_red', cat: 'hairColor', label: 'Rot', price: 10, minLevel: 0, color: '#C9532F' },
+        { id: 'color_blue', cat: 'hairColor', label: 'Blau', price: 16, minLevel: 0, color: '#3E7BFA' },
+        { id: 'color_pink', cat: 'hairColor', label: 'Pink', price: 18, minLevel: 0, color: '#F062A8' },
+        { id: 'color_green', cat: 'hairColor', label: 'Grün', price: 16, minLevel: 0, color: '#37A96B' },
+
+        { id: 'skin_light', cat: 'skin', label: 'Hell', price: 0, minLevel: 0, color: '#FFE0C7' },
+        { id: 'skin_medium', cat: 'skin', label: 'Mittel', price: 0, minLevel: 0, color: '#F0C19A' },
+        { id: 'skin_tan', cat: 'skin', label: 'Gebräunt', price: 0, minLevel: 0, color: '#D79A6A' },
+        { id: 'skin_brown', cat: 'skin', label: 'Braun', price: 0, minLevel: 0, color: '#B1754A' },
+        { id: 'skin_deep', cat: 'skin', label: 'Dunkel', price: 0, minLevel: 0, color: '#7C4B2F' },
+
+        { id: 'glasses_none', cat: 'glasses', label: 'Ohne', price: 0, minLevel: 0, color: null },
+        { id: 'glasses_round', cat: 'glasses', label: 'Rund', price: 10, minLevel: 0, color: '#6C4DF6' },
+        { id: 'glasses_sun', cat: 'glasses', label: 'Sonnenbrille', price: 14, minLevel: 0, color: '#2E2A33' },
+        { id: 'glasses_square', cat: 'glasses', label: 'Eckig', price: 12, minLevel: 0, color: '#00A88B' },
+        { id: 'glasses_star', cat: 'glasses', label: 'Sternenbrille', price: 20, minLevel: 0, color: '#FFC93C' },
+        { id: 'glasses_heart', cat: 'glasses', label: 'Herzbrille', price: 22, minLevel: 0, color: '#F062A8' },
+
+        { id: 'headwear_none', cat: 'headwear', label: 'Ohne', price: 0, minLevel: 0, color: null },
+        { id: 'headwear_bow', cat: 'headwear', label: 'Spangerl', price: 12, minLevel: 0, color: '#FF7A59' },
+        { id: 'headwear_cap_red', cat: 'headwear', label: 'Rote Cap', price: 16, minLevel: 0, color: '#E5484D' },
+        { id: 'headwear_cap_blue', cat: 'headwear', label: 'Blaue Cap', price: 16, minLevel: 0, color: '#3E7BFA' },
+        { id: 'headwear_beanie', cat: 'headwear', label: 'Haube', price: 18, minLevel: 0, color: '#00A88B' },
+        { id: 'headwear_party', cat: 'headwear', label: 'Partyhut', price: 20, minLevel: 0, color: '#FF7A59' },
+        { id: 'headwear_crown', cat: 'headwear', label: 'Krone', price: 30, minLevel: 2, color: '#FFC93C' },
+
+        { id: 'backpack_none', cat: 'backpack', label: 'Ohne', price: 0, minLevel: 0, color: null },
+        { id: 'backpack_red', cat: 'backpack', label: 'Rot', price: 16, minLevel: 0, color: '#E5484D' },
+        { id: 'backpack_blue', cat: 'backpack', label: 'Blau', price: 16, minLevel: 0, color: '#3E7BFA' },
+        { id: 'backpack_green', cat: 'backpack', label: 'Grün', price: 16, minLevel: 0, color: '#2EBB6B' },
+        { id: 'backpack_rainbow', cat: 'backpack', label: 'Regenbogen', price: 28, minLevel: 0, color: null },
+        { id: 'backpack_space', cat: 'backpack', label: 'Weltraum', price: 30, minLevel: 3, color: '#2E2A33' },
+
+        { id: 'shirt_teal', cat: 'shirt', label: 'Türkis', price: 0, minLevel: 0, color: '#00A88B' },
+        { id: 'shirt_red', cat: 'shirt', label: 'Rot', price: 8, minLevel: 0, color: '#E5484D' },
+        { id: 'shirt_yellow', cat: 'shirt', label: 'Gelb', price: 8, minLevel: 0, color: '#FFC93C' },
+        { id: 'shirt_purple', cat: 'shirt', label: 'Lila', price: 12, minLevel: 0, color: '#6C4DF6' },
+        { id: 'shirt_green', cat: 'shirt', label: 'Grün', price: 8, minLevel: 0, color: '#2EBB6B' },
+        { id: 'shirt_star', cat: 'shirt', label: 'Sternen-Shirt', price: 18, minLevel: 0, color: '#3E7BFA' },
+        { id: 'shirt_rainbow', cat: 'shirt', label: 'Regenbogen', price: 24, minLevel: 0, color: null }
+    ];
+
+    var ITEM_BY_ID = {};
+    var ITEMS_BY_CAT = {};
+    ITEMS.forEach(function (item) {
+        ITEM_BY_ID[item.id] = item;
+        if (!ITEMS_BY_CAT[item.cat]) ITEMS_BY_CAT[item.cat] = [];
+        ITEMS_BY_CAT[item.cat].push(item);
+    });
+
+    var RAINBOW = ['#E5484D', '#FF8A3D', '#FFC93C', '#2EBB6B', '#3E7BFA', '#8B5CF6'];
+
+    function clampInt(value, min, max, fallback) {
+        var number = Number(value);
+        if (!isFinite(number)) return fallback;
+        return Math.max(min, Math.min(max, Math.round(number)));
+    }
+
+    function randInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function shuffle(array) {
+        for (var i = array.length - 1; i > 0; i--) {
+            var j = randInt(0, i);
+            var temp = array[i];
+            array[i] = array[j];
+            array[j] = temp;
+        }
+        return array;
+    }
+
+    function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+
+    function starsText(n) {
+        return n === 1 ? '1 Stern' : n + ' Sterne';
+    }
+
+    function level() {
+        return 1 + Math.floor(state.totalCorrect / 10);
+    }
+
+    function correctInLevel() {
+        return state.totalCorrect % 10;
+    }
+
+    function isFree(item) {
+        return item.price <= 0 && item.minLevel <= 0;
+    }
+
+    function isOwned(item) {
+        return isFree(item) || state.owned.indexOf(item.id) !== -1;
+    }
+
+    function defaultState() {
+        return {
+            stars: 0,
+            totalCorrect: 0,
+            totalWrong: 0,
+            bestStreak: 0,
+            numberSpace: 10,
+            owned: [],
+            equipped: Object.assign({}, DEFAULT_EQUIPPED)
+        };
+    }
+
+    function loadState() {
+        var base = defaultState();
+        var raw = null;
+        try {
+            raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        } catch (e) {
+            raw = null;
+        }
+        if (!raw || typeof raw !== 'object') return base;
+
+        base.stars = clampInt(raw.stars, 0, 1000000000, 0);
+        base.totalCorrect = clampInt(raw.totalCorrect, 0, 1000000000, 0);
+        base.totalWrong = clampInt(raw.totalWrong, 0, 1000000000, 0);
+        base.bestStreak = clampInt(raw.bestStreak, 0, 1000000000, 0);
+        base.numberSpace = clampInt(raw.numberSpace, MIN_SPACE, MAX_SPACE, 10);
+
+        if (Object.prototype.toString.call(raw.owned) === '[object Array]') {
+            var seen = {};
+            raw.owned.forEach(function (id) {
+                if (ITEM_BY_ID[id] && !seen[id]) {
+                    seen[id] = true;
+                    base.owned.push(id);
+                }
+            });
+        }
+
+        if (raw.equipped && typeof raw.equipped === 'object') {
+            Object.keys(DEFAULT_EQUIPPED).forEach(function (cat) {
+                var id = raw.equipped[cat];
+                var item = ITEM_BY_ID[id];
+                if (item && item.cat === cat && (isFree(item) || base.owned.indexOf(id) !== -1)) {
+                    base.equipped[cat] = id;
+                }
+            });
+        }
+        return base;
+    }
+
+    function saveState() {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+            /* Speicher voll oder deaktiviert */
+        }
+    }
+
+    var state = loadState();
+
+    var screen = 'home';
+    var selectedCategory = 'hairStyle';
+    var game = null;
+    var modalState = { open: false, dismissible: true };
+    var toastTimer = null;
+    var deferredPrompt = null;
+
+    function $(selector, root) {
+        return (root || document).querySelector(selector);
+    }
+
+    function icon(name, extraClass) {
+        return '<svg class="icon ' + (extraClass || '') + '" aria-hidden="true"><use href="#i-' + name + '"></use></svg>';
+    }
+
+    /* ---------------- audio & haptics ---------------- */
+
+    var audioCtx = null;
+
+    function ensureAudio() {
+        try {
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            if (!audioCtx) audioCtx = new AC();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        } catch (e) {
+            audioCtx = null;
+        }
+    }
+
+    function tone(freq, duration, type, volume, delay) {
+        if (!audioCtx) return;
+        try {
+            var start = audioCtx.currentTime + (delay || 0);
+            var osc = audioCtx.createOscillator();
+            var gain = audioCtx.createGain();
+            osc.type = type || 'sine';
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.0001, start);
+            gain.gain.exponentialRampToValueAtTime(volume || 0.05, start + 0.012);
+            gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(start);
+            osc.stop(start + duration + 0.03);
+        } catch (e) {
+            /* ignore */
+        }
+    }
+
+    function soundCorrect() {
+        ensureAudio();
+        tone(660, 0.12, 'sine', 0.05, 0);
+        tone(880, 0.13, 'sine', 0.05, 0.10);
+    }
+
+    function soundWrong() {
+        ensureAudio();
+        tone(240, 0.18, 'triangle', 0.04, 0);
+    }
+
+    function soundLevel() {
+        ensureAudio();
+        [523, 659, 784, 1046].forEach(function (f, i) {
+            tone(f, 0.16, 'sine', 0.05, i * 0.11);
+        });
+    }
+
+    function vibrate(pattern) {
+        try {
+            if (navigator.vibrate) navigator.vibrate(pattern);
+        } catch (e) {
+            /* ignore */
+        }
+    }
+
+    /* ---------------- avatar drawing ---------------- */
+
+    var avatarCounter = 0;
+
+    function hexToRgb(hex) {
+        var clean = String(hex || '').replace('#', '');
+        if (clean.length === 3) {
+            clean = clean.split('').map(function (c) { return c + c; }).join('');
+        }
+        var value = parseInt(clean, 16);
+        if (isNaN(value)) return { r: 0, g: 0, b: 0 };
+        return { r: (value >> 16) & 255, g: (value >> 8) & 255, b: value & 255 };
+    }
+
+    function shade(hex, factor) {
+        var c = hexToRgb(hex);
+        return 'rgb(' + Math.min(255, Math.round(c.r * factor)) + ','
+            + Math.min(255, Math.round(c.g * factor)) + ','
+            + Math.min(255, Math.round(c.b * factor)) + ')';
+    }
+
+    function rgba(hex, alpha) {
+        var c = hexToRgb(hex);
+        return 'rgba(' + c.r + ',' + c.g + ',' + c.b + ',' + alpha + ')';
+    }
+
+    function itemColor(id, fallback) {
+        var item = ITEM_BY_ID[id];
+        return item && item.color ? item.color : fallback;
+    }
+
+    function starPathD(cx, cy, outer, inner, points) {
+        var d = '';
+        var step = Math.PI / points;
+        var angle = -Math.PI / 2;
+        for (var i = 0; i < points * 2; i++) {
+            var r = (i % 2 === 0) ? outer : inner;
+            var x = cx + Math.cos(angle) * r;
+            var y = cy + Math.sin(angle) * r;
+            d += (i === 0 ? 'M' : 'L') + x.toFixed(1) + ' ' + y.toFixed(1) + ' ';
+            angle += step;
+        }
+        return d + 'Z';
+    }
+
+    function heartPathD(cx, cy, size) {
+        return 'M' + cx + ' ' + (cy + size * 0.72)
+            + ' C' + (cx - size * 1.25) + ' ' + (cy - size * 0.10)
+            + ' ' + (cx - size * 0.62) + ' ' + (cy - size * 0.95)
+            + ' ' + cx + ' ' + (cy - size * 0.28)
+            + ' C' + (cx + size * 0.62) + ' ' + (cy - size * 0.95)
+            + ' ' + (cx + size * 1.25) + ' ' + (cy - size * 0.10)
+            + ' ' + cx + ' ' + (cy + size * 0.72) + ' Z';
+    }
+
+    function avatarSvg(cfg, options) {
+        var uid = 'av' + (++avatarCounter);
+        var hair = itemColor(cfg.hairColor, '#6B4A2F');
+        var skin = itemColor(cfg.skin, '#FFE0C7');
+        var shirt = itemColor(cfg.shirt, '#00A88B');
+        var backpack = itemColor(cfg.backpack, '#3E7BFA');
+        var parts = [];
+        var defs = [];
+
+        function add(s) { parts.push(s); }
+        function E(cx, cy, rx, ry, fill, attrs) {
+            return '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry
+                + '" fill="' + fill + '" ' + (attrs || '') + '/>';
+        }
+        function C(cx, cy, r, fill, attrs) {
+            return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + fill + '" '
+                + (attrs || '') + '/>';
+        }
+        function R(x, y, w, h, r, fill, attrs) {
+            return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h
+                + '" rx="' + r + '" fill="' + fill + '" ' + (attrs || '') + '/>';
+        }
+        function P(d, fill, attrs) {
+            return '<path d="' + d + '" fill="' + fill + '" ' + (attrs || '') + '/>';
+        }
+
+        /* backpack (behind body) */
+        if (cfg.backpack !== 'backpack_none') {
+            if (cfg.backpack === 'backpack_rainbow') {
+                defs.push('<clipPath id="' + uid + '-bp"><rect x="31" y="136" width="138" height="72" rx="20"/></clipPath>');
+                add(R(31, 136, 138, 72, 20, '#F4EEF9'));
+                for (var bi = 0; bi < RAINBOW.length; bi++) {
+                    add(R(31 + bi * 23, 136, 23, 72, 0, RAINBOW[bi], 'clip-path="url(#' + uid + '-bp)"'));
+                }
+                add('<rect x="31" y="136" width="138" height="72" rx="20" fill="none" stroke="#FFFFFF" stroke-width="2.4"/>');
+                add(R(68, 168, 64, 29, 8, '#6C4DF6'));
+            } else {
+                add(R(31, 136, 138, 72, 20, backpack));
+                add('<rect x="31" y="136" width="138" height="72" rx="20" fill="none" stroke="' + shade(backpack, 0.82) + '" stroke-width="2.4"/>');
+                add(R(68, 168, 64, 29, 8, shade(backpack, 0.88)));
+                if (cfg.backpack === 'backpack_space') {
+                    var stars = [
+                        [44, 152, 2.4], [62, 144, 1.6], [144, 150, 2.0],
+                        [160, 172, 1.6], [50, 188, 1.8], [134, 180, 2.4]
+                    ];
+                    stars.forEach(function (s) { add(C(s[0], s[1], s[2], '#FFD84D')); });
+                    add(C(152, 164, 1.2, '#C8DCFF'));
+                }
+            }
+        }
+
+        /* neck */
+        add(R(89.6, 108, 20.8, 38, 6, skin));
+        add(R(89.6, 108, 20.8, 9, 6, shade(skin, 0.94)));
+
+        /* shirt */
+        if (cfg.shirt === 'shirt_rainbow') {
+            defs.push('<clipPath id="' + uid + '-shirt"><rect x="49" y="135" width="102" height="80" rx="34"/></clipPath>');
+            add(R(49, 135, 102, 80, 34, '#F4EEF9'));
+            for (var si = 0; si < RAINBOW.length; si++) {
+                add(R(49, 135 + si * 13.4, 102, 13.4, 0, RAINBOW[si], 'clip-path="url(#' + uid + '-shirt)"'));
+            }
+            add('<rect x="49" y="135" width="102" height="80" rx="34" fill="none" stroke="#FFFFFF" stroke-width="2.4"/>');
+        } else {
+            add(R(49, 135, 102, 80, 34, shirt));
+            if (cfg.shirt === 'shirt_star') {
+                add(P(starPathD(100, 166, 17, 7.4, 5), '#FFD84D', 'stroke="' + shade('#FFD84D', 0.85) + '" stroke-width="1.6"'));
+            }
+            add('<rect x="49" y="135" width="102" height="80" rx="34" fill="none" stroke="' + shade(shirt, 0.86) + '" stroke-width="2.4"/>');
+        }
+        add(P('M89 135 Q100 147 111 135 L108 135 Q100 142 92 135 Z', shade(shirt, 0.80)));
+
+        /* backpack straps */
+        if (cfg.backpack !== 'backpack_none') {
+            var strap = cfg.backpack === 'backpack_rainbow' ? '#6C4DF6'
+                : (cfg.backpack === 'backpack_space' ? '#1F1B2E' : shade(backpack, 0.78));
+            add(R(63, 138, 12, 66, 5.6, strap));
+            add(R(125, 138, 12, 66, 5.6, strap));
+            add(R(64.4, 172, 9.2, 8, 2.4, shade(strap, 1.35)));
+            add(R(126.4, 172, 9.2, 8, 2.4, shade(strap, 1.35)));
+        }
+
+        /* hair behind head */
+        var style = cfg.hairStyle || 'hair_short';
+        if (style === 'hair_bob') {
+            add(E(100, 78, 46, 43, hair));
+        } else if (style === 'hair_long') {
+            add(E(100, 79, 47, 44, hair));
+            add(E(59.5, 110, 11.5, 50, hair));
+            add(E(140.5, 110, 11.5, 50, hair));
+        } else if (style === 'hair_curly') {
+            add(E(100, 66.5, 44, 31.5, hair));
+            var puffs = [
+                [63, 55, 12.4], [57, 73, 12], [62, 91, 11.2],
+                [79, 45, 12.4], [100, 40, 13.2], [121, 45, 12.4],
+                [137, 55, 12.4], [143, 73, 12], [138, 91, 11.2]
+            ];
+            puffs.forEach(function (p) { add(C(p[0], p[1], p[2], hair)); });
+        } else if (style === 'hair_pony') {
+            add(E(157.5, 77, 17.5, 26, hair));
+            add(E(100, 66, 43, 31, hair));
+            add(C(142, 72, 5.6, '#FF7A59'));
+        } else if (style === 'hair_spiky') {
+            add(E(100, 65, 44, 30, hair));
+            add('<polygon points="58,56 67,23 79,47 92,19 104,46 117,21 129,48 140,26 143,58" fill="' + hair + '"/>');
+        } else if (style === 'hair_bun') {
+            add(E(100, 66, 44, 31, hair));
+            add(E(100, 33, 19, 19, hair));
+        } else {
+            add(E(100, 66, 43, 31, hair));
+        }
+
+        /* ears + head */
+        add(C(57.4, 87.6, 6.4, skin));
+        add(C(142.6, 87.6, 6.4, skin));
+        add(C(57.4, 87.6, 2.8, shade(skin, 0.92)));
+        add(C(142.6, 87.6, 2.8, shade(skin, 0.92)));
+        add(E(100, 85, 40.4, 40, skin));
+
+        /* fringe */
+        if (style !== 'hair_spiky') {
+            add(P('M62.4 63.6 C71 51 91 50 102 60.4 C115 51 131 53.6 137.2 63.6 '
+                + 'L137.2 51.6 C121 38 79 38 62.4 51.6 Z', hair));
+        }
+
+        /* face */
+        add('<line x1="81" y1="73.4" x2="92.4" y2="71.6" stroke="' + shade(hair, 0.72)
+            + '" stroke-width="2.4" stroke-linecap="round"/>');
+        add('<line x1="107.6" y1="71.6" x2="119" y2="73.4" stroke="' + shade(hair, 0.72)
+            + '" stroke-width="2.4" stroke-linecap="round"/>');
+
+        add(E(87.6, 82.4, 6, 6.6, '#FFFFFF'));
+        add(E(112.4, 82.4, 6, 6.6, '#FFFFFF'));
+        add(C(87.6, 83.2, 3.8, '#332A3D'));
+        add(C(112.4, 83.2, 3.8, '#332A3D'));
+        add(C(86.4, 81.6, 1.2, '#FFFFFF'));
+        add(C(111.2, 81.6, 1.2, '#FFFFFF'));
+
+        add('<path d="M97.2 90.4 Q100 92.6 102.8 90.4" fill="none" stroke="'
+            + shade(skin, 0.80) + '" stroke-width="1.8" stroke-linecap="round"/>');
+        add('<path d="M90.4 91 Q100 102 109.6 91" fill="none" stroke="#8C4A4A" stroke-width="2.8" stroke-linecap="round"/>');
+        add(C(77, 92.6, 4.6, 'rgba(255,154,162,0.37)'));
+        add(C(123, 92.6, 4.6, 'rgba(255,154,162,0.37)'));
+
+        /* glasses */
+        var glasses = cfg.glasses || 'glasses_none';
+        if (glasses !== 'glasses_none') {
+            var gcol = itemColor(glasses, '#6C4DF6');
+            if (glasses === 'glasses_sun') {
+                add(R(75, 73.2, 25.2, 18.8, 8, rgba(gcol, 0.86), 'stroke="' + gcol + '" stroke-width="2.8"'));
+                add(R(99.8, 73.2, 25.2, 18.8, 8, rgba(gcol, 0.86), 'stroke="' + gcol + '" stroke-width="2.8"'));
+                add('<line x1="99.8" y1="82" x2="100.2" y2="82" stroke="' + gcol + '" stroke-width="2.8"/>');
+                add('<line x1="75" y1="82" x2="60" y2="80" stroke="' + gcol + '" stroke-width="2.8" stroke-linecap="round"/>');
+                add('<line x1="125" y1="82" x2="140" y2="80" stroke="' + gcol + '" stroke-width="2.8" stroke-linecap="round"/>');
+                add('<line x1="80" y1="78.4" x2="86.4" y2="76.2" stroke="rgba(255,255,255,0.6)" stroke-width="1.8" stroke-linecap="round"/>');
+            } else if (glasses === 'glasses_round') {
+                add(C(87.6, 82.4, 11.6, rgba(gcol, 0.20)));
+                add(C(112.4, 82.4, 11.6, rgba(gcol, 0.20)));
+                add('<circle cx="87.6" cy="82.4" r="11.6" fill="none" stroke="' + gcol + '" stroke-width="2.8"/>');
+                add('<circle cx="112.4" cy="82.4" r="11.6" fill="none" stroke="' + gcol + '" stroke-width="2.8"/>');
+                add('<line x1="99.2" y1="82.4" x2="100.8" y2="82.4" stroke="' + gcol + '" stroke-width="2.8"/>');
+                add('<line x1="76" y1="82.4" x2="60.8" y2="80.4" stroke="' + gcol + '" stroke-width="2.8" stroke-linecap="round"/>');
+                add('<line x1="124" y1="82.4" x2="139.2" y2="80.4" stroke="' + gcol + '" stroke-width="2.8" stroke-linecap="round"/>');
+            } else if (glasses === 'glasses_square') {
+                add(R(75, 73.2, 25.2, 18.8, 4.4, rgba(gcol, 0.20), 'stroke="' + gcol + '" stroke-width="2.8"'));
+                add(R(99.8, 73.2, 25.2, 18.8, 4.4, rgba(gcol, 0.20), 'stroke="' + gcol + '" stroke-width="2.8"'));
+                add('<line x1="99.8" y1="82" x2="100.2" y2="82" stroke="' + gcol + '" stroke-width="2.8"/>');
+                add('<line x1="75" y1="82" x2="60" y2="80" stroke="' + gcol + '" stroke-width="2.8" stroke-linecap="round"/>');
+                add('<line x1="125" y1="82" x2="140" y2="80" stroke="' + gcol + '" stroke-width="2.8" stroke-linecap="round"/>');
+            } else if (glasses === 'glasses_star') {
+                add(P(starPathD(87.6, 82.4, 13.2, 6, 5), rgba(gcol, 0.55), 'stroke="' + gcol + '" stroke-width="2.4"'));
+                add(P(starPathD(112.4, 82.4, 13.2, 6, 5), rgba(gcol, 0.55), 'stroke="' + gcol + '" stroke-width="2.4"'));
+                add('<line x1="76" y1="82.4" x2="60.8" y2="80.4" stroke="' + gcol + '" stroke-width="2.8" stroke-linecap="round"/>');
+                add('<line x1="124" y1="82.4" x2="139.2" y2="80.4" stroke="' + gcol + '" stroke-width="2.8" stroke-linecap="round"/>');
+            } else if (glasses === 'glasses_heart') {
+                add(P(heartPathD(87.6, 82.4, 12), rgba(gcol, 0.50), 'stroke="' + gcol + '" stroke-width="2.4"'));
+                add(P(heartPathD(112.4, 82.4, 12), rgba(gcol, 0.50), 'stroke="' + gcol + '" stroke-width="2.4"'));
+                add('<line x1="76" y1="82.4" x2="60.8" y2="80.4" stroke="' + gcol + '" stroke-width="2.8" stroke-linecap="round"/>');
+                add('<line x1="124" y1="82.4" x2="139.2" y2="80.4" stroke="' + gcol + '" stroke-width="2.8" stroke-linecap="round"/>');
+            }
+        }
+
+        /* headwear */
+        var headwear = cfg.headwear || 'headwear_none';
+        if (headwear === 'headwear_bow') {
+            var bow = itemColor(headwear, '#FF7A59');
+            add('<polygon points="61,49 47,40 47,58" fill="' + bow + '"/>');
+            add('<polygon points="61,49 75,40 75,58" fill="' + bow + '"/>');
+            add(C(61, 49, 4.8, shade(bow, 0.85)));
+        } else if (headwear === 'headwear_cap_red' || headwear === 'headwear_cap_blue') {
+            var cap = itemColor(headwear, '#E5484D');
+            add(P('M56.4 69 C58 27 142 27 143.6 69 Z', cap));
+            add(R(60, 63, 101, 11.4, 5.6, shade(cap, 0.78)));
+            add(C(100, 30, 4, shade(cap, 1.30)));
+            add('<path d="M70 36 Q100 55 130 36" fill="none" stroke="' + shade(cap, 0.70) + '" stroke-width="1.8" stroke-linecap="round"/>');
+        } else if (headwear === 'headwear_beanie') {
+            var beanie = itemColor(headwear, '#00A88B');
+            add(P('M56 66 C57 27 143 27 144 66 Z', beanie));
+            add(R(55, 59, 90, 13, 5, shade(beanie, 0.80)));
+            add(C(100, 21, 11.6, shade(beanie, 1.35)));
+        } else if (headwear === 'headwear_party') {
+            var party = itemColor(headwear, '#FF7A59');
+            add('<polygon points="85,62 115,62 100,12" fill="' + party + '"/>');
+            add(C(100, 14.4, 6, '#FFD84D'));
+            add(C(96, 44, 2, '#FFFFFF'));
+            add(C(105, 34, 1.8, '#FFFFFF'));
+            add(C(102.4, 52, 1.6, '#FFFFFF'));
+        } else if (headwear === 'headwear_crown') {
+            var crown = itemColor(headwear, '#FFC93C');
+            add('<polygon points="66,62 66,56 73,33 83,50 94,28 106,50 117,33 134,56 134,62" fill="'
+                + crown + '" stroke="' + shade(crown, 0.75) + '" stroke-width="2" stroke-linejoin="round"/>');
+            add(C(80, 57.6, 3, '#E5484D'));
+            add(C(100, 57, 3.6, '#3E7BFA'));
+            add(C(120, 57.6, 3, '#2EBB6B'));
+        }
+
+        return '<svg class="avatar-svg" viewBox="0 0 200 200" role="img" aria-label="Avatar" xmlns="http://www.w3.org/2000/svg">'
+            + (defs.length ? '<defs>' + defs.join('') + '</defs>' : '')
+            + parts.join('') + '</svg>';
+    }
+
+    /* ---------------- home ---------------- */
+
+    function showToast(message) {
+        var toast = $('#toast');
+        toast.textContent = message;
+        toast.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+            toast.classList.add('hidden');
+        }, 2200);
+    }
+
+    function buildSpaceChips() {
+        var current = state.numberSpace;
+        var html = '';
+        var presetFound = false;
+        PRESETS.forEach(function (value) {
+            if (value === current) presetFound = true;
+            html += '<button type="button" class="chip' + (value === current ? ' selected' : '')
+                + '" data-space="' + value + '">' + value + '</button>';
+        });
+        if (!presetFound) {
+            html += '<button type="button" class="chip selected" data-space="' + current + '">' + current + '</button>';
+        }
+        html += '<button type="button" class="chip" data-custom-space="1">Eigene</button>';
+        return html;
+    }
+
+    function renderHome() {
+        $('#homeCoins').textContent = state.stars;
+        $('#homeAvatar').innerHTML = avatarSvg(state.equipped);
+        var lvl = level();
+        var inLevel = correctInLevel();
+        $('#homeLevel').textContent = 'Level ' + lvl;
+        $('#levelBar').style.width = (inLevel / 10 * 100) + '%';
+        $('#levelHint').textContent = inLevel + ' / 10 richtige Antworten bis Level ' + (lvl + 1);
+        $('#currentSpace').textContent = state.numberSpace;
+        $('#spaceChips').innerHTML = buildSpaceChips();
+        $('#statsText').textContent = state.totalCorrect + ' richtige Antworten · Beste Serie: ' + state.bestStreak;
+    }
+
+    function setNumberSpace(value) {
+        var next = clampInt(value, MIN_SPACE, MAX_SPACE, state.numberSpace);
+        if (next === state.numberSpace) return;
+        state.numberSpace = next;
+        saveState();
+        renderHome();
+        showToast('Zahlenraum ' + next);
+    }
+
+    function showNumberSpaceModal() {
+        openModal({
+            title: 'Eigener Zahlenraum',
+            body: '<p class="muted">Wähle eine Zahl zwischen ' + MIN_SPACE + ' und ' + MAX_SPACE + '.</p>'
+                + '<input id="spaceInput" class="text-input" type="number" inputmode="numeric" '
+                + 'min="' + MIN_SPACE + '" max="' + MAX_SPACE + '" value="' + state.numberSpace + '">',
+            actions: [
+                { label: 'Abbrechen', variant: 'ghost', onClick: closeModal },
+                {
+                    label: 'OK',
+                    variant: 'primary',
+                    onClick: function () {
+                        var input = $('#spaceInput');
+                        var value = clampInt(input.value, -1, 100000, -1);
+                        if (value < MIN_SPACE || value > MAX_SPACE) {
+                            input.classList.add('invalid');
+                            setTimeout(function () { input.classList.remove('invalid'); }, 450);
+                            input.focus();
+                            return;
+                        }
+                        closeModal();
+                        setNumberSpace(value);
+                    }
+                }
+            ],
+            onOpen: function () {
+                var input = $('#spaceInput');
+                if (input) {
+                    input.focus();
+                    try { input.select(); } catch (e) { /* ignore */ }
+                }
+            }
+        });
+    }
+
+    /* ---------------- navigation ---------------- */
+
+    function setScreen(name) {
+        screen = name;
+        $('#homeScreen').classList.toggle('hidden', name !== 'home');
+        $('#gameScreen').classList.toggle('hidden', name !== 'game');
+        $('#avatarScreen').classList.toggle('hidden', name !== 'avatar');
+        document.body.classList.toggle('in-game', name === 'game');
+        window.scrollTo(0, 0);
+    }
+
+    function showHome() {
+        clearGameTimer();
+        game = null;
+        setScreen('home');
+        renderHome();
+    }
+
+    function openAvatar() {
+        ensureAudio();
+        selectedCategory = 'hairStyle';
+        setScreen('avatar');
+        renderAvatarScreen();
+    }
+
+    function goBack() {
+        if (modalState.open) {
+            if (modalState.dismissible) closeModal();
+            return true;
+        }
+        if (screen === 'game') {
+            showHome();
+            return true;
+        }
+        if (screen === 'avatar') {
+            showHome();
+            return true;
+        }
+        return false;
+    }
+
+    window.androidBack = function () {
+        return goBack() ? 'true' : 'false';
+    };
+
+    /* ---------------- avatar screen ---------------- */
+
+    function renderAvatarScreen() {
+        $('#avatarCoins').textContent = state.stars;
+        $('#bigAvatar').innerHTML = avatarSvg(state.equipped);
+
+        var tabs = '';
+        CATEGORIES.forEach(function (cat) {
+            tabs += '<button type="button" class="chip' + (cat.id === selectedCategory ? ' selected' : '')
+                + '" data-cat="' + cat.id + '">' + cat.label + '</button>';
+        });
+        $('#categoryTabs').innerHTML = tabs;
+
+        var lvl = level();
+        var html = '';
+        ITEMS_BY_CAT[selectedCategory].forEach(function (item) {
+            var owned = isOwned(item);
+            var equipped = state.equipped[selectedCategory] === item.id;
+            var cardClass = equipped ? ' equipped' : (owned ? ' owned' : '');
+            var previewConfig = Object.assign({}, state.equipped);
+            previewConfig[selectedCategory] = item.id;
+
+            var status;
+            if (equipped) {
+                status = '<span class="item-status selected">' + icon('check') + ' Ausgewählt</span>';
+            } else if (owned) {
+                status = '<span class="item-status">Schon da</span>';
+            } else if (item.minLevel > lvl) {
+                status = '<span class="item-status locked">' + icon('lock') + ' Level ' + item.minLevel + '</span>';
+            } else {
+                status = '<span class="item-status price">' + icon('star') + ' ' + item.price + '</span>';
+            }
+
+            html += '<button type="button" class="item-card' + cardClass + '" data-item="' + item.id
+                + '" aria-label="' + escapeHtml(item.label) + '">'
+                + '<span class="item-avatar">' + avatarSvg(previewConfig) + '</span>'
+                + '<span class="item-label">' + escapeHtml(item.label) + '</span>'
+                + status + '</button>';
+        });
+        $('#itemGrid').innerHTML = html;
+    }
+
+    function onItemClicked(itemId) {
+        var item = ITEM_BY_ID[itemId];
+        if (!item) return;
+        ensureAudio();
+
+        if (isOwned(item)) {
+            state.equipped[item.cat] = item.id;
+            saveState();
+            renderAvatarScreen();
+            soundCorrect();
+            vibrate(15);
+            showToast(item.label + ' ausgewählt');
+            return;
+        }
+        if (item.minLevel > level()) {
+            showToast('Ab Level ' + item.minLevel);
+            return;
+        }
+        var missing = item.price - state.stars;
+        if (missing > 0) {
+            showToast('Dir fehlen noch ' + starsText(missing) + '.');
+            return;
+        }
+        openModal({
+            title: 'Freischalten?',
+            body: '<p><strong>' + escapeHtml(item.label) + '</strong> für ' + starsText(item.price)
+                + ' freischalten?</p>',
+            actions: [
+                { label: 'Abbrechen', variant: 'ghost', onClick: closeModal },
+                {
+                    label: 'Freischalten',
+                    variant: 'primary',
+                    onClick: function () { purchase(item); }
+                }
+            ]
+        });
+    }
+
+    function purchase(item) {
+        if (state.stars < item.price || item.minLevel > level()) {
+            closeModal();
+            return;
+        }
+        state.stars -= item.price;
+        if (state.owned.indexOf(item.id) === -1) state.owned.push(item.id);
+        state.equipped[item.cat] = item.id;
+        saveState();
+        closeModal();
+        renderAvatarScreen();
+        soundCorrect();
+        vibrate(20);
+        showToast(item.label + ' freigeschaltet!');
+    }
+
+    /* ---------------- puzzles ---------------- */
+
+    function makePyramid(n) {
+        var base = n <= 6 ? 3 : (n <= 100 ? 4 : 5);
+        var maxLeaf = Math.max(2, Math.ceil(n / Math.pow(2, base - 2)));
+        var minTop = Math.max(2, Math.ceil(n / 3));
+        var rows = null;
+        var top = 0;
+
+        for (var attempt = 0; attempt < 3000; attempt++) {
+            rows = [];
+            rows[base - 1] = [];
+            for (var i = 0; i < base; i++) rows[base - 1].push(randInt(0, maxLeaf));
+            for (var lvl = base - 2; lvl >= 0; lvl--) {
+                rows[lvl] = [];
+                for (var col = 0; col <= lvl; col++) {
+                    rows[lvl][col] = rows[lvl + 1][col] + rows[lvl + 1][col + 1];
+                }
+            }
+            top = rows[0][0];
+            if (top >= minTop && top <= n) break;
+        }
+
+        if (top < minTop || top > n) {
+            rows = [];
+            for (var l = 0; l < base; l++) rows.push([]);
+            rows[base - 1] = [];
+            for (var k = 0; k < base; k++) rows[base - 1].push(0);
+            rows[base - 1][0] = Math.max(2, Math.floor(n / 2));
+            for (var lv = base - 2; lv >= 0; lv--) {
+                rows[lv] = [];
+                for (var c = 0; c <= lv; c++) {
+                    rows[lv][c] = rows[lv + 1][c] + rows[lv + 1][c + 1];
+                }
+            }
+        }
+
+        var missing = [];
+        var blocked = [];
+        for (var r = 0; r < base; r++) {
+            missing.push([]);
+            blocked.push([]);
+            for (var cc = 0; cc <= r; cc++) {
+                missing[r].push(false);
+                blocked[r].push(false);
+            }
+        }
+
+        var desired = base === 3 ? randInt(1, 2) : randInt(2, 3);
+        var cells = [];
+        for (var levelIndex = 0; levelIndex < base; levelIndex++) {
+            for (var column = 0; column <= levelIndex; column++) {
+                cells.push([levelIndex, column]);
+            }
+        }
+        shuffle(cells);
+
+        var selected = 0;
+        for (var ci = 0; ci < cells.length && selected < desired; ci++) {
+            var rr = cells[ci][0];
+            var ccol = cells[ci][1];
+            if (blocked[rr][ccol]) continue;
+
+            missing[rr][ccol] = true;
+            selected++;
+
+            if (rr > 0) {
+                if (ccol - 1 >= 0) {
+                    blocked[rr - 1][ccol - 1] = true;
+                    blocked[rr][ccol - 1] = true;
+                }
+                if (ccol <= rr - 1) blocked[rr - 1][ccol] = true;
+                if (ccol + 1 <= rr) blocked[rr][ccol + 1] = true;
+            }
+            if (rr + 1 < base) {
+                blocked[rr + 1][ccol] = true;
+                blocked[rr + 1][ccol + 1] = true;
+            }
+        }
+        if (selected === 0) missing[base - 1][Math.floor(base / 2)] = true;
+
+        var filled = [];
+        for (var fr = 0; fr < base; fr++) {
+            filled.push([]);
+            for (var fc = 0; fc <= fr; fc++) filled[fr].push(false);
+        }
+
+        var puzzle = {
+            kind: 'pyramid',
+            numberSpace: n,
+            rows: rows,
+            missing: missing,
+            filled: filled,
+            base: base,
+            activeRow: -1,
+            activeCol: -1
+        };
+        selectNextUnfilled(puzzle);
+        return puzzle;
+    }
+
+    function selectNextUnfilled(p) {
+        for (var r = 0; r < p.base; r++) {
+            for (var c = 0; c <= r; c++) {
+                if (p.missing[r][c] && !p.filled[r][c]) {
+                    p.activeRow = r;
+                    p.activeCol = c;
+                    return true;
+                }
+            }
+        }
+        p.activeRow = -1;
+        p.activeCol = -1;
+        return false;
+    }
+
+    function pyramidComplete(p) {
+        for (var r = 0; r < p.base; r++) {
+            for (var c = 0; c <= r; c++) {
+                if (p.missing[r][c] && !p.filled[r][c]) return false;
+            }
+        }
+        return true;
+    }
+
+    function pyramidAnswer(p) {
+        if (p.activeRow < 0) return 0;
+        return p.rows[p.activeRow][p.activeCol];
+    }
+
+    function makeHouse(n) {
+        var whole = randInt(2, n);
+        var left = randInt(0, whole);
+        var right = whole - left;
+        return {
+            kind: 'house',
+            numberSpace: n,
+            whole: whole,
+            left: left,
+            right: right,
+            slot: randInt(0, 2)
+        };
+    }
+
+    function houseAnswer(h) {
+        if (h.slot === 0) return h.whole;
+        if (h.slot === 1) return h.left;
+        return h.right;
+    }
+
+    function makeEquation(requestedOp, n, forceOp) {
+        var op = forceOp || requestedOp;
+        if (op === 'ADD_SUB') op = Math.random() < 0.5 ? 'ADD' : 'SUB';
+        if (op === 'MIXED') {
+            var feasible = ['ADD', 'SUB'];
+            if (n >= 4) {
+                feasible.push('MUL');
+                feasible.push('DIV');
+            }
+            op = feasible[randInt(0, feasible.length - 1)];
+        }
+        if ((op === 'MUL' || op === 'DIV') && n < 4) op = 'ADD';
+
+        var a;
+        var b;
+        var result;
+        if (op === 'SUB') {
+            a = randInt(2, n);
+            b = randInt(1, a);
+            result = a - b;
+        } else if (op === 'MUL') {
+            var maxA = Math.floor(Math.sqrt(n));
+            if (maxA < 2) return makeEquation('ADD', n, 'ADD');
+            a = randInt(2, maxA);
+            var maxB = Math.floor(n / a);
+            if (maxB < 2) return makeEquation('ADD', n, 'ADD');
+            b = randInt(2, maxB);
+            result = a * b;
+        } else if (op === 'DIV') {
+            var maxQuotient = Math.floor(Math.sqrt(n));
+            if (maxQuotient < 2) return makeEquation('SUB', n, 'SUB');
+            result = randInt(2, maxQuotient);
+            var maxDivisor = Math.floor(n / result);
+            if (maxDivisor < 2) return makeEquation('SUB', n, 'SUB');
+            b = randInt(2, maxDivisor);
+            a = b * result;
+        } else {
+            op = 'ADD';
+            result = randInt(2, n);
+            a = randInt(1, result - 1);
+            b = result - a;
+        }
+
+        return {
+            kind: 'equation',
+            numberSpace: n,
+            op: op,
+            a: a,
+            b: b,
+            result: result,
+            slot: randInt(0, 2)
+        };
+    }
+
+    function equationSymbol(op) {
+        if (op === 'SUB') return '−';
+        if (op === 'MUL') return '×';
+        if (op === 'DIV') return '÷';
+        return '+';
+    }
+
+    function equationAnswer(e) {
+        if (e.slot === 0) return e.a;
+        if (e.slot === 1) return e.b;
+        return e.result;
+    }
+
+    function numberOptions(correct, max) {
+        var upper = Math.max(3, max);
+        var answer = Math.max(0, Math.min(upper, correct));
+        var values = {};
+        var list = [answer];
+        values[answer] = true;
+        var attempts = 0;
+        while (list.length < 4 && attempts < 200) {
+            attempts++;
+            var candidate;
+            if (Math.random() < 0.65) {
+                var delta = randInt(1, 3);
+                candidate = answer + (Math.random() < 0.5 ? delta : -delta);
+            } else {
+                candidate = randInt(0, upper);
+            }
+            if (candidate >= 0 && candidate <= upper && !values[candidate]) {
+                values[candidate] = true;
+                list.push(candidate);
+            }
+        }
+        while (list.length < 4) {
+            var fallback = randInt(0, upper);
+            if (!values[fallback]) {
+                values[fallback] = true;
+                list.push(fallback);
+            }
+        }
+        return shuffle(list);
+    }
+
+    /* ---------------- board rendering ---------------- */
+
+    function pyramidSvg(p) {
+        var W = 520;
+        var pad = 10;
+        var cellW = (W - pad * 2) / p.base;
+        var cellH = Math.min(cellW * 0.80, 96);
+        var gap = Math.min(cellW, cellH) * 0.07;
+        var H = cellH * p.base + pad * 2;
+        var startY = pad;
+        var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet">';
+
+        for (var row = 0; row < p.base; row++) {
+            var count = row + 1;
+            var rowWidth = count * cellW;
+            var startX = (W - rowWidth) / 2;
+            for (var col = 0; col < count; col++) {
+                var x = startX + col * cellW + gap / 2;
+                var y = startY + row * cellH + gap / 2;
+                var w = cellW - gap;
+                var h = cellH - gap;
+                var rx = Math.min(cellW, cellH) * 0.18;
+                var value = p.rows[row][col];
+                var isMissing = p.missing[row][col];
+                var isFilled = p.filled[row][col];
+                var isActive = isMissing && !isFilled && row === p.activeRow && col === p.activeCol;
+                var fill;
+                var stroke;
+                var strokeWidth;
+                var textFill;
+                var dash = '';
+                var groupAttrs = '';
+
+                if (isMissing && !isFilled) {
+                    fill = isActive ? '#FFE9A8' : '#F4EEF9';
+                    stroke = '#6C4DF6';
+                    strokeWidth = isActive ? 4 : 2.5;
+                    textFill = '#4B32C3';
+                    dash = ' stroke-dasharray="8 6"';
+                    groupAttrs = ' class="cell-missing" data-row="' + row + '" data-col="' + col + '"';
+                } else if (isMissing) {
+                    fill = '#D8F5E5';
+                    stroke = '#2EBB6B';
+                    strokeWidth = 2.5;
+                    textFill = '#157A46';
+                } else {
+                    fill = ['#FFD7A8', '#FFC0CB', '#BFE8D8', '#C9D9FF', '#E0CCFF'][row % 5];
+                    stroke = shade(fill, 0.88);
+                    strokeWidth = 2;
+                    textFill = '#332A3D';
+                }
+
+                var shown = (isMissing && !isFilled) ? '?' : String(value);
+                var fontSize = Math.min(cellH * 0.52, (w * 0.72) / (0.62 * shown.length));
+
+                svg += '<g' + groupAttrs + '>'
+                    + '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h
+                    + '" rx="' + rx + '" fill="' + fill + '" stroke="' + stroke
+                    + '" stroke-width="' + strokeWidth + '"' + dash + '/>'
+                    + '<text x="' + (x + w / 2) + '" y="' + (y + h / 2)
+                    + '" text-anchor="middle" dominant-baseline="central" font-size="' + fontSize
+                    + '" fill="' + textFill + '">' + shown + '</text></g>';
+            }
+        }
+        return svg + '</svg>';
+    }
+
+    function houseSlotSvg(x, y, w, h, isCircle, missing, value) {
+        var cx = x + w / 2;
+        var cy = y + h / 2;
+        var fill;
+        var stroke;
+        var strokeWidth;
+        var textFill;
+        var dash = '';
+        if (missing) {
+            fill = '#FFE9A8';
+            stroke = '#6C4DF6';
+            strokeWidth = 4;
+            textFill = '#4B32C3';
+            dash = ' stroke-dasharray="9 7"';
+        } else {
+            fill = isCircle ? '#EAF7F1' : '#FFFFFF';
+            stroke = isCircle ? '#2EBB6B' : '#E7DFEE';
+            strokeWidth = 2.5;
+            textFill = '#332A3D';
+        }
+        var shown = missing ? '?' : String(value);
+        var size = Math.min(w, h);
+        var fontSize = Math.min(size * 0.58, (w * 0.72) / (0.62 * shown.length));
+        var shape = isCircle
+            ? '<circle cx="' + cx + '" cy="' + cy + '" r="' + (w / 2) + '" fill="' + fill
+                + '" stroke="' + stroke + '" stroke-width="' + strokeWidth + '"' + dash + '/>'
+            : '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h
+                + '" rx="14" fill="' + fill + '" stroke="' + stroke + '" stroke-width="'
+                + strokeWidth + '"' + dash + '/>';
+        return shape + '<text x="' + cx + '" y="' + cy
+            + '" text-anchor="middle" dominant-baseline="central" font-size="' + fontSize
+            + '" fill="' + textFill + '">' + shown + '</text>';
+    }
+
+    function houseSvg(h) {
+        var W = 520;
+        var H = 380;
+        var cx = 260;
+        var circleR = 55;
+        var circleY = 105;
+        var boxW = 155;
+        var boxH = 90;
+        var boxesY = 235;
+        var leftX = cx - 12 - boxW;
+        var rightX = cx + 12;
+
+        var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet">';
+        svg += '<rect x="405" y="55" width="30" height="65" rx="6" fill="#F2B8A6"/>';
+        svg += '<polygon points="36,125 260,20 484,125" fill="#FFD9CC" stroke="#F2B8A6" stroke-width="3" stroke-linejoin="round"/>';
+        svg += '<rect x="47" y="110" width="426" height="245" rx="16" fill="#FFF7EF" stroke="#E7DFEE" stroke-width="3"/>';
+        svg += '<line x1="260" y1="' + (circleY + circleR) + '" x2="' + (leftX + boxW / 2)
+            + '" y2="' + boxesY + '" stroke="rgba(108,77,246,0.28)" stroke-width="5" stroke-linecap="round"/>';
+        svg += '<line x1="260" y1="' + (circleY + circleR) + '" x2="' + (rightX + boxW / 2)
+            + '" y2="' + boxesY + '" stroke="rgba(108,77,246,0.28)" stroke-width="5" stroke-linecap="round"/>';
+        svg += houseSlotSvg(cx - circleR, circleY - circleR, circleR * 2, circleR * 2, true,
+            h.slot === 0, h.whole);
+        svg += houseSlotSvg(leftX, boxesY, boxW, boxH, false, h.slot === 1, h.left);
+        svg += houseSlotSvg(rightX, boxesY, boxW, boxH, false, h.slot === 2, h.right);
+        svg += '</svg>';
+        return svg;
+    }
+
+    function equationHtml(e) {
+        var left = e.slot === 0 ? '?' : String(e.a);
+        var right = e.slot === 1 ? '?' : String(e.b);
+        var result = e.slot === 2 ? '?' : String(e.result);
+        var symbol = equationSymbol(e.op);
+        var tokens = [left, symbol, right, '=', result];
+        var compact = tokens.join('').length > 9;
+        var html = '<div class="equation' + (compact ? ' compact' : '') + '">';
+        tokens.forEach(function (token) {
+            if (token === '?') {
+                html += '<span class="eq-q">?</span>';
+            } else {
+                html += '<span>' + escapeHtml(token) + '</span>';
+            }
+        });
+        return html + '</div>';
+    }
+
+    function renderBoard() {
+        if (!game || !game.puzzle) return;
+        var p = game.puzzle;
+        if (p.kind === 'pyramid') {
+            $('#board').innerHTML = pyramidSvg(p);
+        } else if (p.kind === 'house') {
+            $('#board').innerHTML = houseSvg(p);
+        } else {
+            $('#board').innerHTML = equationHtml(p);
+        }
+    }
+
+    /* ---------------- game ---------------- */
+
+    function gameTitle(mode, op) {
+        if (mode === 'pyramid') return 'Zahlenpyramide';
+        if (mode === 'house') return 'Zahlenhaus';
+        if (op === 'MUL') return 'Profi · Mal';
+        if (op === 'DIV') return 'Profi · Geteilt';
+        if (op === 'MIXED') return 'Profi · Gemischt';
+        if (op === 'SUB') return 'Rechnungen · Minus';
+        if (op === 'ADD_SUB') return 'Rechnungen · Plus & Minus';
+        return 'Rechnungen · Plus';
+    }
+
+    function startGame(mode, op) {
+        ensureAudio();
+        closeModal();
+        clearGameTimer();
+        game = {
+            mode: mode,
+            op: op || 'ADD',
+            solved: 0,
+            sessionStars: 0,
+            streak: 0,
+            leveledUp: false,
+            accepting: true,
+            puzzle: null,
+            options: [],
+            correct: 0,
+            timer: null
+        };
+        $('#gameTitle').textContent = gameTitle(mode, game.op);
+        setScreen('game');
+        updateHud();
+        newRound();
+    }
+
+    function newRound() {
+        if (!game) return;
+        if (game.solved >= SESSION_GOAL) {
+            showCompletion();
+            return;
+        }
+        clearGameTimer();
+        game.accepting = true;
+        var n = state.numberSpace;
+        if (game.mode === 'house') {
+            game.puzzle = makeHouse(n);
+        } else if (game.mode === 'equation') {
+            game.puzzle = makeEquation(game.op, n);
+        } else {
+            game.puzzle = makePyramid(n);
+        }
+        renderBoard();
+        updateOptions();
+        updateHud();
+    }
+
+    function instructionForPuzzle() {
+        if (!game || !game.puzzle) return '';
+        var p = game.puzzle;
+        if (p.kind === 'pyramid') return 'Welche Zahl gehört ins markierte Feld?';
+        if (p.kind === 'house') return 'Der Kreis ist das Ganze. Welche Zahl fehlt?';
+        if (p.op === 'SUB') return 'Welche Zahl macht die Rechnung richtig?';
+        if (p.op === 'MUL') return 'Welche Zahl macht die Mal-Rechnung richtig?';
+        if (p.op === 'DIV') return 'Welche Zahl macht die Geteilt-Rechnung richtig?';
+        return 'Welche Zahl macht die Rechnung richtig?';
+    }
+
+    function setInstruction(text, color) {
+        var el = $('#instruction');
+        el.textContent = text;
+        el.style.color = color || '';
+    }
+
+    function updateOptions() {
+        if (!game || !game.puzzle) return;
+        var p = game.puzzle;
+        if (p.kind === 'pyramid' && p.activeRow < 0) {
+            if (pyramidComplete(p)) newRound();
+            return;
+        }
+        if (p.kind === 'pyramid') {
+            game.correct = pyramidAnswer(p);
+        } else if (p.kind === 'house') {
+            game.correct = houseAnswer(p);
+        } else {
+            game.correct = equationAnswer(p);
+        }
+        setInstruction(instructionForPuzzle(), '');
+        renderAnswers(numberOptions(game.correct, state.numberSpace));
+    }
+
+    function renderAnswers(options) {
+        game.options = options;
+        var html = '';
+        options.forEach(function (value) {
+            var digits = String(value).length;
+            var sizeClass = digits >= 4 ? ' tiny' : (digits === 3 ? ' small' : '');
+            html += '<button type="button" class="answer' + sizeClass + '" data-answer="' + value
+                + '" aria-label="' + value + '">' + value + '</button>';
+        });
+        $('#answers').innerHTML = html;
+    }
+
+    function updateHud() {
+        if (!game) return;
+        var shown = Math.min(game.solved, SESSION_GOAL);
+        $('#gameCoins').textContent = state.stars;
+        $('#gameProgressText').textContent = shown + ' / ' + SESSION_GOAL;
+        $('#roundBar').style.width = (shown / SESSION_GOAL * 100) + '%';
+        var streakEl = $('#streak');
+        if (game.streak >= 2) {
+            streakEl.textContent = 'Serie: ' + game.streak;
+            streakEl.classList.remove('hidden');
+        } else {
+            streakEl.classList.add('hidden');
+        }
+    }
+
+    function clearGameTimer() {
+        if (game && game.timer) {
+            clearTimeout(game.timer);
+            game.timer = null;
+        }
+    }
+
+    function onAnswerClicked(value, button) {
+        if (!game || !game.accepting) return;
+        if (value === game.correct) {
+            handleCorrect(button);
+        } else {
+            handleWrong(button);
+        }
+    }
+
+    function handleCorrect(button) {
+        if (!game) return;
+        game.accepting = false;
+        clearGameTimer();
+        button.classList.add('correct');
+
+        var levelBefore = level();
+        game.streak++;
+        var bonus = game.streak % 5 === 0 ? 2 : 0;
+        var earned = 1 + bonus;
+        game.solved++;
+        game.sessionStars += earned;
+        state.totalCorrect++;
+        state.stars += earned;
+        if (game.streak > state.bestStreak) state.bestStreak = game.streak;
+        saveState();
+
+        if (level() > levelBefore) {
+            game.leveledUp = true;
+            soundLevel();
+            vibrate([0, 18, 40, 18]);
+            showToast('Level ' + level() + ' erreicht!');
+        } else {
+            soundCorrect();
+            vibrate(18);
+        }
+
+        var p = game.puzzle;
+        if (p.kind === 'pyramid') {
+            p.filled[p.activeRow][p.activeCol] = true;
+            selectNextUnfilled(p);
+            renderBoard();
+        }
+
+        if (bonus > 0) {
+            setInstruction('Super Serie! +' + earned + ' Bonus-Sterne', '#FF7A59');
+        } else {
+            setInstruction('Richtig!', '#2EBB6B');
+        }
+        updateHud();
+
+        var delay = bonus > 0 ? 1050 : 750;
+        game.timer = setTimeout(function () {
+            if (!game) return;
+            if (game.solved >= SESSION_GOAL) {
+                showCompletion();
+            } else if (game.puzzle.kind === 'pyramid') {
+                if (pyramidComplete(game.puzzle)) {
+                    newRound();
+                } else {
+                    game.accepting = true;
+                    updateOptions();
+                }
+            } else {
+                newRound();
+            }
+        }, delay);
+    }
+
+    function handleWrong(button) {
+        if (!game) return;
+        game.accepting = false;
+        clearGameTimer();
+        game.streak = 0;
+        state.totalWrong++;
+        saveState();
+        soundWrong();
+        vibrate([0, 35, 45, 35]);
+        button.classList.add('wrong');
+        setInstruction('Fast! Versuch es nochmal.', '#E5484D');
+        updateHud();
+
+        game.timer = setTimeout(function () {
+            if (!game) return;
+            button.classList.remove('wrong');
+            game.accepting = true;
+            setInstruction(instructionForPuzzle(), '');
+        }, 650);
+    }
+
+    function showCompletion() {
+        if (!game) return;
+        game.accepting = false;
+        clearGameTimer();
+        updateHud();
+        var mode = game.mode;
+        var op = game.op;
+        var sessionStars = game.sessionStars;
+        var lvl = level();
+        var body = '<p>Du hast in dieser Runde <strong>' + starsText(sessionStars)
+            + '</strong> gesammelt.</p>';
+        if (game.leveledUp) {
+            body += '<p>Level ' + lvl + ' erreicht!</p>';
+        }
+        createConfetti();
+        openModal({
+            title: 'Super gemacht!',
+            body: body,
+            dismissible: false,
+            actions: [
+                {
+                    label: 'Nochmal',
+                    variant: 'primary',
+                    onClick: function () {
+                        closeModal();
+                        startGame(mode, op);
+                    }
+                },
+                {
+                    label: 'Fertig',
+                    variant: 'tonal',
+                    onClick: function () {
+                        closeModal();
+                        showHome();
+                    }
+                }
+            ]
+        });
+    }
+
+    /* ---------------- modal ---------------- */
+
+    function openModal(options) {
+        modalState.open = true;
+        modalState.dismissible = options.dismissible !== false;
+        $('#modalTitle').textContent = options.title || '';
+        $('#modalBody').innerHTML = options.body || '';
+        var actionsEl = $('#modalActions');
+        actionsEl.innerHTML = '';
+        actionsEl.classList.toggle('stack', !!options.stack);
+        (options.actions || []).forEach(function (action) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn ' + (action.variant || 'tonal');
+            btn.textContent = action.label;
+            btn.addEventListener('click', action.onClick);
+            actionsEl.appendChild(btn);
+        });
+        $('#modalRoot').classList.remove('hidden');
+        $('#modalRoot').setAttribute('aria-hidden', 'false');
+        document.body.classList.add('modal-open');
+        if (options.onOpen) options.onOpen();
+    }
+
+    function closeModal() {
+        modalState.open = false;
+        $('#modalRoot').classList.add('hidden');
+        $('#modalRoot').setAttribute('aria-hidden', 'true');
+        $('#modalBody').innerHTML = '';
+        $('#modalActions').innerHTML = '';
+        document.body.classList.remove('modal-open');
+        var confetti = document.querySelectorAll('.confetti');
+        for (var i = 0; i < confetti.length; i++) confetti[i].parentNode.removeChild(confetti[i]);
+    }
+
+    function createConfetti() {
+        var root = $('#modalRoot');
+        var colors = ['#6C4DF6', '#FFC93C', '#00A88B', '#FF7A59', '#3E7BFA', '#F062A8'];
+        for (var i = 0; i < 34; i++) {
+            var piece = document.createElement('i');
+            piece.className = 'confetti';
+            piece.style.left = randInt(2, 98) + '%';
+            piece.style.background = colors[randInt(0, colors.length - 1)];
+            piece.style.animationDuration = (1.7 + Math.random() * 1.6) + 's';
+            piece.style.animationDelay = (Math.random() * 0.5) + 's';
+            piece.style.transform = 'rotate(' + randInt(0, 180) + 'deg)';
+            root.appendChild(piece);
+        }
+    }
+
+    function showOperationModal(advanced) {
+        var ops = advanced
+            ? [
+                { id: 'MUL', label: 'Mal (×)' },
+                { id: 'DIV', label: 'Geteilt (÷)' },
+                { id: 'MIXED', label: 'Gemischt (± × ÷)' }
+            ]
+            : [
+                { id: 'ADD', label: 'Plus (+)' },
+                { id: 'SUB', label: 'Minus (−)' },
+                { id: 'ADD_SUB', label: 'Plus & Minus (±)' }
+            ];
+        var actions = ops.map(function (op) {
+            return {
+                label: op.label,
+                variant: 'tonal',
+                onClick: function () {
+                    closeModal();
+                    startGame('equation', op.id);
+                }
+            };
+        });
+        openModal({
+            title: 'Rechnungsart wählen',
+            body: '<p class="choice-hint">Wähle, was du rechnen möchtest.</p>',
+            actions: actions,
+            stack: true
+        });
+    }
+
+    /* ---------------- PWA install ---------------- */
+
+    function isStandalone() {
+        return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+            || window.navigator.standalone === true;
+    }
+
+    function isIos() {
+        var ua = navigator.userAgent || '';
+        return /iPad|iPhone|iPod/.test(ua)
+            || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
+
+    function showInstallButton(label) {
+        var wrap = $('#installWrap');
+        var btn = $('#installBtn');
+        if (!wrap || !btn) return;
+        if (label) btn.textContent = label;
+        wrap.classList.remove('hidden');
+    }
+
+    function hideInstallButton() {
+        var wrap = $('#installWrap');
+        if (wrap) wrap.classList.add('hidden');
+    }
+
+    function setupInstall() {
+        if (isStandalone()) {
+            hideInstallButton();
+            return;
+        }
+        window.addEventListener('beforeinstallprompt', function (event) {
+            event.preventDefault();
+            deferredPrompt = event;
+            showInstallButton('App installieren');
+        });
+        window.addEventListener('appinstalled', function () {
+            deferredPrompt = null;
+            hideInstallButton();
+            showToast('App installiert');
+        });
+        var installBtn = $('#installBtn');
+        if (installBtn) {
+            installBtn.addEventListener('click', function () {
+                ensureAudio();
+                if (deferredPrompt) {
+                    var prompt = deferredPrompt;
+                    deferredPrompt = null;
+                    prompt.prompt();
+                    if (prompt.userChoice && prompt.userChoice.then) {
+                        prompt.userChoice.then(function () {
+                            hideInstallButton();
+                        });
+                    } else {
+                        hideInstallButton();
+                    }
+                } else if (isIos()) {
+                    openModal({
+                        title: 'Zum Home-Bildschirm',
+                        body: '<p>Öffne diese Seite in Safari und tippe auf <strong>Teilen</strong>. '
+                            + 'Wähle dann <strong>Zum Home-Bildschirm</strong>. Danach startet '
+                            + 'Zahlenzauber wie eine App – auch offline.</p>',
+                        actions: [{ label: 'OK', variant: 'primary', onClick: closeModal }]
+                    });
+                } else {
+                    openModal({
+                        title: 'App installieren',
+                        body: '<p>Öffne das Browser-Menü und wähle <strong>App installieren</strong> '
+                            + 'oder <strong>Zum Startbildschirm hinzufügen</strong>.</p>',
+                        actions: [{ label: 'OK', variant: 'primary', onClick: closeModal }]
+                    });
+                }
+            });
+        }
+        if (isIos()) {
+            setTimeout(function () {
+                if (!isStandalone()) showInstallButton('Zum Home-Bildschirm');
+            }, 1400);
+        }
+    }
+
+    function registerServiceWorker() {
+        if (!('serviceWorker' in navigator)) return;
+        window.addEventListener('load', function () {
+            navigator.serviceWorker.register('./sw.js').catch(function () {
+                /* offline caching not available */
+            });
+        });
+    }
+
+    /* ---------------- global events ---------------- */
+
+    document.addEventListener('click', function (event) {
+        ensureAudio();
+
+        if (event.target.classList && event.target.classList.contains('modal-backdrop')) {
+            if (modalState.open && modalState.dismissible) closeModal();
+            return;
+        }
+
+        var target;
+
+        target = event.target.closest('[data-space]');
+        if (target) {
+            setNumberSpace(Number(target.getAttribute('data-space')));
+            return;
+        }
+
+        target = event.target.closest('[data-custom-space]');
+        if (target) {
+            showNumberSpaceModal();
+            return;
+        }
+
+        target = event.target.closest('#settingsBtn');
+        if (target) {
+            showNumberSpaceModal();
+            return;
+        }
+
+        target = event.target.closest('#avatarCard, #customizeBtn');
+        if (target) {
+            openAvatar();
+            return;
+        }
+
+        target = event.target.closest('.mode-card');
+        if (target) {
+            var mode = target.getAttribute('data-mode');
+            if (mode === 'pyramid') startGame('pyramid');
+            else if (mode === 'house') startGame('house');
+            else if (mode === 'equations') showOperationModal(false);
+            else if (mode === 'profi') showOperationModal(true);
+            return;
+        }
+
+        target = event.target.closest('#gameBack, #avatarBack');
+        if (target) {
+            goBack();
+            return;
+        }
+
+        target = event.target.closest('[data-cat]');
+        if (target) {
+            selectedCategory = target.getAttribute('data-cat');
+            renderAvatarScreen();
+            return;
+        }
+
+        target = event.target.closest('[data-item]');
+        if (target) {
+            onItemClicked(target.getAttribute('data-item'));
+            return;
+        }
+
+        target = event.target.closest('[data-answer]');
+        if (target && game && game.accepting) {
+            onAnswerClicked(Number(target.getAttribute('data-answer')), target);
+            return;
+        }
+
+        target = event.target.closest('.cell-missing');
+        if (target && game && game.puzzle && game.puzzle.kind === 'pyramid' && game.accepting) {
+            game.puzzle.activeRow = Number(target.getAttribute('data-row'));
+            game.puzzle.activeCol = Number(target.getAttribute('data-col'));
+            renderBoard();
+            updateOptions();
+            return;
+        }
+    });
+
+    var avatarCard = $('#avatarCard');
+    if (avatarCard) {
+        avatarCard.addEventListener('keydown', function (event) {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                openAvatar();
+            }
+        });
+    }
+
+    /* ---------------- launch parameters ---------------- */
+
+    function handleLaunchParams() {
+        var params;
+        try {
+            params = new URLSearchParams(window.location.search);
+        } catch (e) {
+            return;
+        }
+        var cat = params.get('cat');
+        var screenParam = params.get('screen');
+        var mode = params.get('mode');
+        if (mode === 'pyramid') {
+            startGame('pyramid');
+        } else if (mode === 'house') {
+            startGame('house');
+        } else if (mode === 'equations') {
+            startGame('equation', 'ADD');
+        } else if (mode === 'profi') {
+            startGame('equation', 'MUL');
+        } else if (screenParam === 'avatar') {
+            openAvatar();
+            if (cat && ITEMS_BY_CAT[cat]) {
+                selectedCategory = cat;
+                renderAvatarScreen();
+            }
+        }
+    }
+
+    function hideStoreUiInWebView() {
+        if (!/\bwv\b/.test(navigator.userAgent)) return;
+        ['installWrap', 'installNote', 'apkWrap'].forEach(function (id) {
+            var el = document.getElementById(id);
+            if (el) el.classList.add('hidden');
+        });
+    }
+
+    /* ---------------- init ---------------- */
+
+    setScreen('home');
+    renderHome();
+    hideStoreUiInWebView();
+    setupInstall();
+    registerServiceWorker();
+    handleLaunchParams();
+
+    window.__zahlenzauber = {
+        state: state,
+        getGame: function () { return game; },
+        showHome: showHome,
+        openAvatar: openAvatar,
+        startGame: startGame
+    };
+})();

@@ -1,0 +1,61 @@
+{
+    "id": "./",
+    "name": "Zahlenzauber – Rechnen üben",
+    "short_name": "Zahlenzauber",
+    "description": "Zahlenraum 10 und mehr spielerisch üben: Zahlenpyramide, Zahlenhaus, Rechnungen, Profi-Aufgaben und ein eigener Avatar.",
+    "lang": "de",
+    "dir": "ltr",
+    "start_url": "./",
+    "scope": "./",
+    "display": "standalone",
+    "display_override": ["standalone", "minimal-ui"],
+    "background_color": "#FFF8F0",
+    "theme_color": "#FFF8F0",
+    "categories": ["education", "kids"],
+    "shortcuts": [
+        {
+            "name": "Zahlenpyramide",
+            "short_name": "Pyramide",
+            "url": "./?mode=pyramid",
+            "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+        },
+        {
+            "name": "Zahlenhaus",
+            "short_name": "Haus",
+            "url": "./?mode=house",
+            "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+        },
+        {
+            "name": "Rechnungen",
+            "short_name": "Rechnen",
+            "url": "./?mode=equations",
+            "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+        },
+        {
+            "name": "Avatar anpassen",
+            "short_name": "Avatar",
+            "url": "./?screen=avatar",
+            "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+        }
+    ],
+    "icons": [
+        {
+            "src": "icons/icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "icons/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "icons/maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ]
+}

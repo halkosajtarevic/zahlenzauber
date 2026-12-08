@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#FFF8F0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Zahlenzauber">
+<title>Zahlenzauber</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94L14.4 2.81c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41L9.25 5.35c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/></symbol>
+    <symbol id="i-pyramid" viewBox="0 0 24 24"><path d="M12 2 3 21h18L12 2zm0 5.2 4.2 8.3H7.8L12 7.2z"/><path d="M4.5 21.5h15V23h-15z"/></symbol>
+    <symbol id="i-house" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></symbol>
+    <symbol id="i-calc" viewBox="0 0 24 24"><path d="M5 3h2v6H5z"/><path d="M3 5h6v2H3z"/><path d="M13 16h8v2h-8z"/><path d="M16 12h2v8h-2z"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></symbol>
+</svg>
+
+<div id="app">
+
+    <section id="homeScreen" class="screen">
+        <div class="container">
+            <header class="topbar">
+                <div class="brand">
+                    <h1>Zahlenzauber</h1>
+                    <p>Rechnen üben mit Spaß</p>
+                </div>
+                <div class="topbar-right">
+                    <div class="coin-pill" aria-label="Sterne">
+                        <svg class="icon star-icon" aria-hidden="true"><use href="#i-star"></use></svg>
+                        <span id="homeCoins">0</span>
+                    </div>
+                    <button type="button" class="icon-btn" id="settingsBtn" aria-label="Zahlenraum ändern">
+                        <svg class="icon" aria-hidden="true"><use href="#i-gear"></use></svg>
+                    </button>
+                </div>
+            </header>
+
+            <section class="card avatar-card" id="avatarCard" role="button" tabindex="0" aria-label="Avatar anpassen">
+                <div class="avatar-ring">
+                    <div id="homeAvatar" class="avatar-box"></div>
+                </div>
+                <div class="avatar-info">
+                    <h2 class="section-title">Dein Held</h2>
+                    <div id="homeLevel" class="level-line">Level 1</div>
+                    <div class="progress"><div id="levelBar" class="progress-fill" style="width:0%"></div></div>
+                    <div id="levelHint" class="muted small"></div>
+                    <button type="button" class="btn tonal small" id="customizeBtn">Anpassen</button>
+                </div>
+            </section>
+
+            <section class="section">
+                <div class="section-head">
+                    <h2 class="section-title">Zahlenraum</h2>
+                    <span id="currentSpace" class="current-space">10</span>
+                </div>
+                <div id="spaceChips" class="chips"></div>
+            </section>
+
+            <section class="section">
+                <h2 class="section-title">Was möchtest du üben?</h2>
+                <div class="modes">
+                    <button type="button" class="mode-card" data-mode="pyramid">
+                        <span class="mode-icon tone-primary"><svg class="icon" aria-hidden="true"><use href="#i-pyramid"></use></svg></span>
+                        <span class="mode-text"><strong>Zahlenpyramide</strong><small>Fülle die fehlenden Steine</small></span>
+                        <svg class="icon mode-arrow" aria-hidden="true"><use href="#i-arrow"></use></svg>
+                    </button>
+                    <button type="button" class="mode-card" data-mode="house">
+                        <span class="mode-icon tone-secondary"><svg class="icon" aria-hidden="true"><use href="#i-house"></use></svg></span>
+                        <span class="mode-text"><strong>Zahlenhaus</strong><small>Kreis = Ganzes, Kästchen = Teile</small></span>
+                        <svg class="icon mode-arrow" aria-hidden="true"><use href="#i-arrow"></use></svg>
+                    </button>
+                    <button type="button" class="mode-card" data-mode="equations">
+                        <span class="mode-icon tone-tertiary"><svg class="icon" aria-hidden="true"><use href="#i-calc"></use></svg></span>
+                        <span class="mode-text"><strong>Rechnungen</strong><small>Plus und Minus</small></span>
+                        <svg class="icon mode-arrow" aria-hidden="true"><use href="#i-arrow"></use></svg>
+                    </button>
+                    <button type="button" class="mode-card" data-mode="profi">
+                        <span class="mode-icon tone-blue"><svg class="icon" aria-hidden="true"><use href="#i-bolt"></use></svg></span>
+                        <span class="mode-text"><strong>Profi</strong><small>Mal und Geteilt</small></span>
+                        <svg class="icon mode-arrow" aria-hidden="true"><use href="#i-arrow"></use></svg>
+                    </button>
+                </div>
+            </section>
+
+            <p id="statsText" class="stats muted"></p>
+
+            <div id="installWrap" class="install-wrap hidden">
+                <button type="button" class="btn tonal small" id="installBtn">App installieren</button>
+            </div>
+            <p id="installNote" class="install-note muted small">Als App installierbar: auf Android über den Installieren-Button, auf dem iPhone über Teilen → Zum Home-Bildschirm. Nach dem ersten Laden funktioniert alles offline.</p>
+            <div id="apkWrap" class="apk-wrap">
+                <a class="btn ghost small" href="https://github.com/halkosajtarevic/zahlenzauber/raw/main/download/zahlenzauber-1.0.apk" target="_blank" rel="noopener">Android-App (APK) herunterladen</a>
+            </div>
+        </div>
+    </section>
+
+    <section id="gameScreen" class="screen game-screen hidden">
+        <div class="container game-container">
+            <header class="topbar">
+                <button type="button" class="icon-btn" id="gameBack" aria-label="Zurück">
+                    <svg class="icon" aria-hidden="true"><use href="#i-back"></use></svg>
+                </button>
+                <div class="game-heading">
+                    <h2 id="gameTitle">Zahlenpyramide</h2>
+                    <p id="gameProgressText" class="muted small">0 / 10</p>
+                </div>
+                <div class="coin-pill" aria-label="Sterne">
+                    <svg class="icon star-icon" aria-hidden="true"><use href="#i-star"></use></svg>
+                    <span id="gameCoins">0</span>
+                </div>
+            </header>
+
+            <div class="progress game-progress"><div id="roundBar" class="progress-fill" style="width:0%"></div></div>
+            <div id="streak" class="streak hidden" aria-live="polite"></div>
+
+            <div class="board-card">
+                <div id="board" class="board"></div>
+            </div>
+
+            <p id="instruction" class="instruction" aria-live="polite"></p>
+            <div id="answers" class="answers"></div>
+        </div>
+    </section>
+
+    <section id="avatarScreen" class="screen hidden">
+        <div class="container">
+            <header class="topbar">
+                <button type="button" class="icon-btn" id="avatarBack" aria-label="Zurück">
+                    <svg class="icon" aria-hidden="true"><use href="#i-back"></use></svg>
+                </button>
+                <h2 class="screen-title">Dein Held</h2>
+                <div class="coin-pill" aria-label="Sterne">
+                    <svg class="icon star-icon" aria-hidden="true"><use href="#i-star"></use></svg>
+                    <span id="avatarCoins">0</span>
+                </div>
+            </header>
+
+            <div class="avatar-stage">
+                <div id="bigAvatar" class="avatar-box"></div>
+            </div>
+            <p id="avatarHint" class="muted center">Wähle ein Teil zum Anprobieren oder Freischalten.</p>
+
+            <div id="categoryTabs" class="chips category-tabs"></div>
+            <div id="itemGrid" class="item-grid"></div>
+        </div>
+    </section>
+
+</div>
+
+<div id="modalRoot" class="modal-root hidden" aria-hidden="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <h3 id="modalTitle"></h3>
+        <div id="modalBody"></div>
+        <div id="modalActions" class="modal-actions"></div>
+    </div>
+</div>
+
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
