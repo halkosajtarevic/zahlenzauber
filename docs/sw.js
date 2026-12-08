@@ -1,7 +1,8 @@
-var CACHE_NAME = 'zahlenzauber-v8';
+var CACHE_NAME = 'zahlenzauber-v9';
 var ASSETS = [
     './',
     './index.html',
+    './impressum.html',
     './styles.css',
     './app.js',
     './vendor/qrcode.js',

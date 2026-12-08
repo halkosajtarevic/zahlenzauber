@@ -23,14 +23,12 @@
 
     var GENDERS = [
         { id: 'girl', label: 'Mädchen' },
-        { id: 'boy', label: 'Junge' },
-        { id: 'diverse', label: 'Divers' }
+        { id: 'boy', label: 'Junge' }
     ];
 
     var GENDER_HAIR = {
         girl: 'hair_long',
-        boy: 'hair_short',
-        diverse: 'hair_curly'
+        boy: 'hair_short'
     };
 
     var DEFAULT_EQUIPPED = {
@@ -145,7 +143,7 @@
         for (var i = 0; i < GENDERS.length; i++) {
             if (GENDERS[i].id === value) return value;
         }
-        return 'diverse';
+        return 'girl';
     }
 
     function genderLabel(value) {
@@ -153,7 +151,7 @@
         for (var i = 0; i < GENDERS.length; i++) {
             if (GENDERS[i].id === id) return GENDERS[i].label;
         }
-        return 'Divers';
+        return 'Mädchen';
     }
 
     function starsText(n) {
@@ -191,7 +189,7 @@
             totalWrong: 0,
             bestStreak: 0,
             numberSpace: 10,
-            gender: 'diverse',
+            gender: 'girl',
             onboarded: false,
             owned: [],
             equipped: Object.assign({}, DEFAULT_EQUIPPED)
@@ -2321,7 +2319,7 @@
         writeVarint(bytes, source.totalWrong);
         writeVarint(bytes, source.bestStreak);
         writeVarint(bytes, source.numberSpace);
-        var gender = source.gender === 'girl' ? 0 : (source.gender === 'boy' ? 1 : 2);
+        var gender = source.gender === 'boy' ? 1 : 0;
         writeVarint(bytes, gender);
         var flags = 0;
         if (source.onboarded) flags |= 1;
@@ -2432,7 +2430,7 @@
                 }
             });
 
-            var genders = ['girl', 'boy', 'diverse'];
+            var genders = ['girl', 'boy'];
             var next = defaultState();
             next.name = cleanProfileName(name) || 'Importiertes Profil';
             next.stars = clampInt(stars, 0, 1000000000, 0);
@@ -2440,7 +2438,7 @@
             next.totalWrong = clampInt(totalWrong, 0, 1000000000, 0);
             next.bestStreak = clampInt(bestStreak, 0, 1000000000, 0);
             next.numberSpace = clampInt(numberSpace, MIN_SPACE, MAX_SPACE, 10);
-            next.gender = genders[genderIndex] || 'diverse';
+            next.gender = genders[genderIndex] || 'girl';
             next.onboarded = (flags & 1) === 1;
             next.owned = owned;
             next.equipped = Object.assign({}, DEFAULT_EQUIPPED, equipped);
