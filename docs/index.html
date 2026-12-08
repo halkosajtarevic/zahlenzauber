@@ -17,6 +17,7 @@
 <body>
 
 <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-speaker" viewBox="0 0 24 24"><path fill="currentColor" d="M3 9v6h4l5 4V5L7 9H3z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16 8a5 5 0 010 8M18.5 5.5a9 9 0 010 13"/></symbol>
     <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></symbol>
     <symbol id="i-gear" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94L14.4 2.81c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41L9.25 5.35c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></symbol>
     <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></symbol>
@@ -24,6 +25,7 @@
     <symbol id="i-pyramid" viewBox="0 0 24 24"><path d="M12 2 3 21h18L12 2zm0 5.2 4.2 8.3H7.8L12 7.2z"/><path d="M4.5 21.5h15V23h-15z"/></symbol>
     <symbol id="i-house" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></symbol>
     <symbol id="i-grid" viewBox="0 0 24 24"><path d="M3 3h7.5v7.5H3zM13.5 3H21v7.5h-7.5zM3 13.5h7.5V21H3zM13.5 13.5H21V21h-7.5z"/></symbol>
+    <symbol id="i-numberline" viewBox="0 0 24 24"><path d="M2 11h20v2H2z"/><path d="M4 7h2v4H4zM8 8h2v3H8zM12 6h2v5h-2zM16 8h2v3h-2zM20 7h2v4h-2z"/></symbol>
     <symbol id="i-compare" viewBox="0 0 24 24"><path d="M7 4 3 12l4 8h2l-4-8 4-8z"/><path d="M17 4l4 8-4 8h-2l4-8-4-8z"/></symbol>
     <symbol id="i-calc" viewBox="0 0 24 24"><path d="M5 3h2v6H5z"/><path d="M3 5h6v2H3z"/><path d="M13 16h8v2h-8z"/></symbol>
     <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></symbol>
@@ -125,6 +127,11 @@
                         <span class="mode-text"><strong>Zahlenpyramide</strong><small>Klassische Pyramide</small></span>
                         <svg class="icon mode-arrow" aria-hidden="true"><use href="#i-arrow"></use></svg>
                     </button>
+                    <button type="button" class="mode-card" data-mode="number-line">
+                        <span class="mode-icon tone-blue"><svg class="icon" aria-hidden="true"><use href="#i-numberline"></use></svg></span>
+                        <span class="mode-text"><strong>Zahlenstrahl</strong><small>Vorgänger, Nachfolger &amp; Nachbarzehner</small></span>
+                        <svg class="icon mode-arrow" aria-hidden="true"><use href="#i-arrow"></use></svg>
+                    </button>
                 </div>
             </section>
 
@@ -148,7 +155,7 @@
                 <button type="button" class="btn tonal small" id="installBtn">App installieren</button>
             </div>
             <p id="installNote" class="install-note muted small">Als App installierbar: auf Android über den Installieren-Button, auf dem iPhone über Teilen → Zum Home-Bildschirm. Nach dem ersten Laden funktioniert alles offline.</p>
-            <p class="version-note muted small">Version 2.5</p>
+            <p class="version-note muted small">Version 2.6</p>
             <p class="legal-note muted small"><a href="impressum.html">Impressum &amp; Datenschutz</a></p>
         </div>
     </section>
@@ -218,7 +225,12 @@
                 <div id="board" class="board"></div>
             </div>
 
-            <p id="instruction" class="instruction" aria-live="polite"></p>
+            <div class="instruction-row">
+                <p id="instruction" class="instruction" aria-live="polite"></p>
+                <button type="button" class="speak-btn" id="speakInstruction" aria-label="Aufgabe vorlesen">
+                    <svg class="icon" aria-hidden="true"><use href="#i-speaker"></use></svg>
+                </button>
+            </div>
             <div id="answers" class="answers"></div>
         </div>
     </section>

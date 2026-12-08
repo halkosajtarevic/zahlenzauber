@@ -6,11 +6,11 @@
     var SESSION_GOAL = 10;
     var MIN_SPACE = 3;
     var MAX_SPACE = 1000;
-    var PRESETS = [5, 10, 20, 50, 100];
+    var PRESETS = [5, 6, 10, 20, 50, 100];
     var PUBLIC_APP_URL = 'https://halkosajtarevic.github.io/zahlenzauber/';
     var TRANSFER_PREFIX = 'ZZ1_';
     var LEVEL_STEP = 25;
-    var MODE_KEYS = ['pyramid', 'house', 'equations', 'profi', 'classicPyramid', 'houseProfi', 'neighbors', 'compare'];
+    var MODE_KEYS = ['pyramid', 'house', 'equations', 'profi', 'classicPyramid', 'houseProfi', 'neighbors', 'compare', 'numberLine'];
     var LOOK_COLOR_KEYS = ['hair', 'skin', 'glasses', 'headwear', 'backpack', 'shirt', 'companion'];
     var LOOK_PATTERNS = ['auto', 'plain', 'stripes', 'dots', 'stars', 'rainbow'];
     var VISUAL_MODES = ['dots', 'dice', 'apples', 'pears', 'digits'];
@@ -155,7 +155,8 @@
         { key: 'classicPyramid', label: 'Pyramide' },
         { key: 'houseProfi', label: 'Haus-Profi' },
         { key: 'neighbors', label: 'Nachbarn' },
-        { key: 'compare', label: 'Vergleichen' }
+        { key: 'compare', label: 'Vergleichen' },
+        { key: 'numberLine', label: 'Zahlenstrahl' }
     ];
 
     function clampInt(value, min, max, fallback) {
@@ -349,7 +350,7 @@
             totalWrong: 0,
             bestStreak: 0,
             firstTryCorrect: 0,
-            numberSpace: 10,
+            numberSpace: 6,
             gender: 'girl',
             onboarded: false,
             owned: [],
@@ -358,7 +359,8 @@
             savedLooks: [],
             mastery: {},
             daily: normalizeDaily(null),
-            lastVisualMode: null
+            lastVisualMode: null,
+            voiceEnabled: true
         };
     }
 
@@ -375,7 +377,7 @@
         base.totalWrong = clampInt(source.totalWrong, 0, 1000000000, 0);
         base.bestStreak = clampInt(source.bestStreak, 0, 1000000000, 0);
         base.firstTryCorrect = clampInt(source.firstTryCorrect, 0, 1000000000, base.totalCorrect);
-        base.numberSpace = clampInt(source.numberSpace, MIN_SPACE, MAX_SPACE, 10);
+        base.numberSpace = clampInt(source.numberSpace, MIN_SPACE, MAX_SPACE, 6);
         base.gender = genderId(source.gender);
         base.onboarded = source.onboarded === true;
         base.look = normalizeLook(source.look);
@@ -384,6 +386,7 @@
         base.daily = normalizeDaily(source.daily);
         base.lastVisualMode = VISUAL_MODES.indexOf(source.lastVisualMode) !== -1
             ? source.lastVisualMode : null;
+        base.voiceEnabled = source.voiceEnabled !== false;
 
         if (Object.prototype.toString.call(source.owned) === '[object Array]') {
             var seen = {};
@@ -597,6 +600,59 @@
         } catch (e) {
             /* ignore */
         }
+    }
+
+    var speechSupported = ('speechSynthesis' in window) && ('SpeechSynthesisUtterance' in window);
+    var speechUnlocked = false;
+    var autoSpeakTimer = null;
+    var currentSpokenText = '';
+    var lastSpokenText = '';
+
+    function speakText(text, force) {
+        if (!speechSupported || !text) return;
+        if (!force && state.voiceEnabled === false) return;
+        try {
+            if (autoSpeakTimer) {
+                clearTimeout(autoSpeakTimer);
+                autoSpeakTimer = null;
+            }
+            window.speechSynthesis.cancel();
+            var utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'de-DE';
+            utterance.rate = 0.9;
+            utterance.pitch = 1;
+            var voices = window.speechSynthesis.getVoices();
+            for (var i = 0; i < voices.length; i++) {
+                var lang = (voices[i].lang || '').toLowerCase();
+                if (lang.indexOf('de') === 0) {
+                    utterance.voice = voices[i];
+                    break;
+                }
+            }
+            lastSpokenText = text;
+            window.speechSynthesis.speak(utterance);
+        } catch (e) { /* ignore */ }
+    }
+
+    function stopSpeech() {
+        if (autoSpeakTimer) {
+            clearTimeout(autoSpeakTimer);
+            autoSpeakTimer = null;
+        }
+        lastSpokenText = '';
+        if (!speechSupported) return;
+        try { window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+    }
+
+    function maybeSpeak(text, delay) {
+        currentSpokenText = text || '';
+        if (!speechSupported || !speechUnlocked || state.voiceEnabled === false) return;
+        if (!text || text === lastSpokenText) return;
+        if (autoSpeakTimer) clearTimeout(autoSpeakTimer);
+        autoSpeakTimer = setTimeout(function () {
+            autoSpeakTimer = null;
+            speakText(text, false);
+        }, delay || 320);
     }
 
     /* ---------------- avatar drawing ---------------- */
@@ -1623,6 +1679,11 @@
                 + '</div></div>';
         });
         html += '</div><button type="button" class="btn tonal" id="addProfileBtn">Neues Profil</button>';
+        if (speechSupported) {
+            html += '<label class="voice-toggle"><input type="checkbox" id="voiceToggle"'
+                + (state.voiceEnabled !== false ? ' checked' : '')
+                + '><span>Vorlesen automatisch</span></label>';
+        }
         openModal({
             title: 'Profile',
             body: html,
@@ -1644,6 +1705,7 @@
 
     function showHome() {
         clearGameTimer();
+        stopSpeech();
         game = null;
         setScreen('home');
         renderHome();
@@ -1651,6 +1713,7 @@
 
     function openAvatar() {
         ensureAudio();
+        stopSpeech();
         selectedCategory = 'hairStyle';
         setScreen('avatar');
         renderAvatarScreen();
@@ -2089,6 +2152,138 @@
             + '</div>';
     }
 
+    function makeNumberLine(n) {
+        var maxTarget = Math.min(n - 1, Math.floor(n / 10) * 10 - 1);
+        if (maxTarget < 11) maxTarget = 11;
+        var target = 0;
+        var attempts = 0;
+        do {
+            target = randInt(11, maxTarget);
+            attempts++;
+        } while (target % 10 === 0 && attempts < 200);
+        if (target % 10 === 0) target = maxTarget;
+        var lowerTen = Math.floor(target / 10) * 10;
+        var upperTen = lowerTen + 10;
+        var start = Math.max(0, target - 12);
+        var end = Math.min(n, start + 24);
+        var slots = [
+            { id: 'prev', value: target - 1, filled: false },
+            { id: 'next', value: target + 1, filled: false },
+            { id: 'lower', value: lowerTen, filled: false },
+            { id: 'upper', value: upperTen, filled: false }
+        ];
+        return {
+            kind: 'numberLine',
+            numberSpace: n,
+            target: target,
+            lowerTen: lowerTen,
+            upperTen: upperTen,
+            start: start,
+            end: end,
+            slots: slots,
+            active: 0
+        };
+    }
+
+    function selectNextNumberLine(p) {
+        for (var i = 0; i < p.slots.length; i++) {
+            if (!p.slots[i].filled) {
+                p.active = i;
+                return true;
+            }
+        }
+        p.active = -1;
+        return false;
+    }
+
+    function numberLineComplete(p) {
+        for (var i = 0; i < p.slots.length; i++) {
+            if (!p.slots[i].filled) return false;
+        }
+        return true;
+    }
+
+    function numberLineAnswer(p) {
+        return p.active >= 0 ? p.slots[p.active].value : 0;
+    }
+
+    function numberLineSvg(p) {
+        var W = 560;
+        var H = 400;
+        var lineY = 240;
+        var left = 28;
+        var right = 532;
+        var count = p.end - p.start + 1;
+        var step = (right - left) / Math.max(1, count - 1);
+        function xFor(value) { return left + (value - p.start) * step; }
+        function clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
+        function line(x1, y1, x2, y2, color, width) {
+            return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2
+                + '" stroke="' + color + '" stroke-width="' + width + '" stroke-linecap="round"/>';
+        }
+        function text(x, y, value, size, color, weight) {
+            return '<text x="' + x + '" y="' + y + '" text-anchor="middle" dominant-baseline="central"'
+                + ' font-size="' + size + '" fill="' + color + '" font-weight="' + (weight || 700) + '">'
+                + value + '</text>';
+        }
+        function slotBox(centerX, y, index, label, labelY) {
+            var slot = p.slots[index];
+            var w = 112;
+            var h = 62;
+            var x = centerX - w / 2;
+            var active = p.active === index;
+            var filled = slot.filled;
+            var fill = filled ? '#D8F5E5' : (active ? '#FFE9A8' : '#FFF9F1');
+            var stroke = filled ? '#2EBB6B' : '#6C4DF6';
+            var dash = (!filled && !active) ? ' stroke-dasharray="8 6"' : '';
+            var strokeWidth = active ? 3.5 : 2.5;
+            var shown = filled ? slot.value : '?';
+            var textColor = filled ? '#157A46' : '#4B32C3';
+            var fontSize = String(slot.value).length >= 4 ? 22 : 28;
+            return '<g class="nl-slot" data-nl-slot="' + slot.id + '">'
+                + '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h
+                + '" rx="12" fill="' + fill + '" stroke="' + stroke + '" stroke-width="'
+                + strokeWidth + '"' + dash + '/>'
+                + text(centerX, y + h / 2, shown, fontSize, textColor, 800)
+                + text(centerX, labelY, label, 18, '#6F6478', 700)
+                + '</g>';
+        }
+
+        var targetX = xFor(p.target);
+        var prevX = clamp(targetX - 90, 70, W - 70);
+        var nextX = clamp(targetX + 90, 70, W - 70);
+        var lowerX = clamp(xFor(p.lowerTen), 70, W - 70);
+        var upperX = clamp(xFor(p.upperTen), 70, W - 70);
+        var labelX = clamp(targetX, 64, W - 64);
+        var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet">';
+
+        svg += line(left, lineY, right, lineY, '#6F6478', 3);
+        for (var v = p.start; v <= p.end; v++) {
+            var x = xFor(v);
+            var isTen = v % 10 === 0;
+            var tickH = isTen ? 18 : 10;
+            svg += line(x, lineY - tickH, x, lineY,
+                isTen ? '#4B32C3' : '#B8AEC5', isTen ? 2.4 : 1.4);
+        }
+
+        svg += line(prevX, 112, xFor(p.target - 1), lineY - 14, 'rgba(108,77,246,0.35)', 2.5);
+        svg += line(nextX, 112, xFor(p.target + 1), lineY - 14, 'rgba(108,77,246,0.35)', 2.5);
+        svg += line(lowerX, 286, xFor(p.lowerTen), lineY, 'rgba(108,77,246,0.35)', 2.5);
+        svg += line(upperX, 286, xFor(p.upperTen), lineY, 'rgba(108,77,246,0.35)', 2.5);
+        svg += line(labelX, 166, targetX, lineY - 16, 'rgba(108,77,246,0.5)', 3);
+
+        svg += '<circle cx="' + targetX + '" cy="' + lineY + '" r="6" fill="#6C4DF6"/>';
+        svg += '<rect x="' + (labelX - 46) + '" y="124" width="92" height="42" rx="21"'
+            + ' fill="#E7DEFF" stroke="#6C4DF6" stroke-width="2.5"/>';
+        svg += text(labelX, 145, p.target, 30, '#4B32C3', 900);
+
+        svg += slotBox(prevX, 50, 0, 'Vorgänger', 36);
+        svg += slotBox(nextX, 50, 1, 'Nachfolger', 36);
+        svg += slotBox(lowerX, 286, 2, 'Nachbarzehner', 372);
+        svg += slotBox(upperX, 286, 3, 'Nachbarzehner', 372);
+        return svg + '</svg>';
+    }
+
     function makeHouse(n, wholeOnly) {
         var whole = randInt(2, n);
         var left = randInt(0, whole);
@@ -2258,7 +2453,7 @@
     }
 
     function visualModeFor(value, mode) {
-        if (mode === 'digits' || value > 10 || value === 0) return 'digits';
+        if (mode === 'digits' || value > 6 || value === 0) return 'digits';
         return mode;
     }
 
@@ -2318,7 +2513,7 @@
         }
         var out = '';
         if (visual === 'dots') {
-            var cols = 5;
+            var cols = 3;
             var rows = Math.ceil(value / cols);
             var cw = w / cols;
             var ch = h / rows;
@@ -2354,8 +2549,8 @@
             }
             return out;
         }
-        var cols = 5;
-        var rows = value <= 5 ? 1 : 2;
+        var cols = 3;
+        var rows = value <= 3 ? 1 : 2;
         var cellW = w / cols;
         var cellH = h / rows;
         var icon = Math.min(cellW, cellH) * 0.72;
@@ -2403,18 +2598,18 @@
         var right = p.missingSlot === 2
             ? '<span class="num-question">?</span>'
             : numberVisualHtml(p.right, 'bond', mode);
-        var whole = numberVisualHtml(p.target, 'bond', mode);
+        var whole = '<span class="num-digit bond-target-digit">' + p.target + '</span>';
 
         if (p.variant === 'equation') {
             var tokens;
             if (p.missingSlot === 1) {
                 tokens = ['<span class="eq-q">?</span>', '<span class="eq-op">+</span>',
                     numberVisualHtml(p.right, 'token', mode), '<span class="eq-op">=</span>',
-                    numberVisualHtml(p.target, 'token', mode)];
+                    '<span class="num-digit eq-target-digit">' + p.target + '</span>'];
             } else {
                 tokens = [numberVisualHtml(p.left, 'token', mode), '<span class="eq-op">+</span>',
                     '<span class="eq-q">?</span>', '<span class="eq-op">=</span>',
-                    numberVisualHtml(p.target, 'token', mode)];
+                    '<span class="num-digit eq-target-digit">' + p.target + '</span>'];
             }
             return '<div class="equation decomp-equation">' + tokens.join('') + '</div>';
         }
@@ -2520,6 +2715,8 @@
             board.innerHTML = classicPyramidSvg(p);
         } else if (p.kind === 'neighbor' || p.kind === 'compare') {
             board.innerHTML = numberSenseHtml(p);
+        } else if (p.kind === 'numberLine') {
+            board.innerHTML = numberLineSvg(p);
         } else if (p.kind === 'house') {
             board.innerHTML = houseSvg(p);
         } else {
@@ -2530,6 +2727,7 @@
     /* ---------------- game ---------------- */
 
     function gameTitle(mode, op, numberGameType) {
+        if (mode === 'numberLine') return 'Zahlenstrahl';
         if (mode === 'numberSense') {
             if (numberGameType === 'neighbors') return 'Nachbarzahlen';
             if (numberGameType === 'compare') return 'Größer & Kleiner';
@@ -2559,13 +2757,19 @@
 
     function startGame(mode, op, numberGameType) {
         ensureAudio();
+        stopSpeech();
+        if (mode === 'numberLine' && state.numberSpace < 20) {
+            showToast('Für den Zahlenstrahl bitte einen Zahlenraum ab 20 wählen.');
+            return;
+        }
         closeModal();
         clearGameTimer();
         game = {
             mode: mode,
             op: op || 'ADD',
             numberGameType: numberGameType || 'mixed',
-            visualMode: pickVisualMode(),
+            visualMode: 'digits',
+            visualRemaining: 0,
             solved: 0,
             sessionStars: 0,
             streak: 0,
@@ -2597,6 +2801,15 @@
         clearGameTimer();
         game.accepting = true;
         game.mistakeTasks = {};
+        if (game.mode === 'numberLine') {
+            game.visualMode = 'digits';
+            game.visualRemaining = 0;
+        } else if (!game.visualMode || game.visualRemaining <= 0) {
+            game.visualMode = pickVisualMode();
+            game.visualRemaining = 2;
+        } else {
+            game.visualRemaining--;
+        }
         var n = state.numberSpace;
         if (game.mode === 'pyramidProfi') {
             game.puzzle = makeClassicPyramid(n);
@@ -2608,6 +2821,8 @@
             game.puzzle = nextEquation(game.op, n);
         } else if (game.mode === 'numberSense') {
             game.puzzle = makeNumberSense(game.numberGameType, n);
+        } else if (game.mode === 'numberLine') {
+            game.puzzle = makeNumberLine(n);
         } else {
             game.puzzle = makeDecomp(n);
         }
@@ -2622,6 +2837,7 @@
         if (p.kind === 'decomp') return 'd:' + p.target + ':' + p.left + ':' + p.right + ':' + p.missingSlot + ':' + p.variant;
         if (p.kind === 'neighbor') return 'n:' + p.target + ':' + p.direction;
         if (p.kind === 'compare') return 'c:' + p.a + ':' + p.b + ':' + p.ask;
+        if (p.kind === 'numberLine') return 'l:' + p.target + ':' + (p.active >= 0 ? p.slots[p.active].id : '');
         if (p.kind === 'classicPyramid') return 'p:' + p.activeRow + ':' + p.activeCol;
         if (p.kind === 'house') return 'h:' + p.whole + ':' + p.left + ':' + p.right + ':' + p.slot;
         if (p.kind === 'equation') return 'e:' + p.a + ':' + p.b + ':' + p.result + ':' + p.op + ':' + p.slot;
@@ -2644,6 +2860,7 @@
         var p = game.puzzle;
         if (p.kind === 'decomp') return 'Zerlege die Zahl. Welche Zahl fehlt?';
         if (p.kind === 'classicPyramid') return 'Welche Zahl gehört ins markierte Feld?';
+        if (p.kind === 'numberLine') return 'Welche Zahl gehört in das markierte Kästchen?';
         if (p.kind === 'neighbor') {
             return p.direction === 'before' ? 'Welche Zahl kommt davor?' : 'Welche Zahl kommt danach?';
         }
@@ -2661,10 +2878,49 @@
         return 'Welche Zahl macht die Rechnung richtig?';
     }
 
-    function setInstruction(text, color) {
+    function equationSpoken(e) {
+        var opWords = { ADD: 'plus', SUB: 'minus', MUL: 'mal', DIV: 'geteilt durch' };
+        var left = e.slot === 0 ? 'wie viel' : String(e.a);
+        var right = e.slot === 1 ? 'wie viel' : String(e.b);
+        var result = e.slot === 2 ? 'wie viel' : String(e.result);
+        return left + ' ' + (opWords[e.op] || 'plus') + ' ' + right + ' gleich ' + result;
+    }
+
+    function spokenInstructionForPuzzle() {
+        if (!game || !game.puzzle) return '';
+        var p = game.puzzle;
+        if (p.kind === 'decomp') return 'Zerlege die ' + p.target + '. Welche Zahl fehlt?';
+        if (p.kind === 'classicPyramid') return 'Welche Zahl gehört in das markierte Feld?';
+        if (p.kind === 'numberLine') {
+            var slot = p.slots[p.active];
+            if (slot.id === 'prev') return 'Welche Zahl ist der Vorgänger von ' + p.target + '?';
+            if (slot.id === 'next') return 'Welche Zahl ist der Nachfolger von ' + p.target + '?';
+            if (slot.id === 'lower') return 'Welche Zahl ist der kleinere Nachbarzehner von ' + p.target + '?';
+            return 'Welche Zahl ist der größere Nachbarzehner von ' + p.target + '?';
+        }
+        if (p.kind === 'neighbor') {
+            return (p.direction === 'before' ? 'Welche Zahl kommt vor der ' : 'Welche Zahl kommt nach der ')
+                + p.target + '?';
+        }
+        if (p.kind === 'compare') {
+            return 'Welche Zahl ist ' + (p.ask === 'greater' ? 'größer' : 'kleiner')
+                + ': ' + p.a + ' oder ' + p.b + '?';
+        }
+        if (p.kind === 'house') {
+            return p.slot === 0
+                ? 'Die beiden Teile sind da. Welche Zahl gehört in den Kreis?'
+                : 'Der Kreis ist das Ganze. Welche Zahl fehlt im Kästchen?';
+        }
+        if (p.kind === 'equation') return equationSpoken(p) + '?';
+        return instructionForPuzzle();
+    }
+
+    function setInstruction(text, color, spokenText) {
         var el = $('#instruction');
         el.textContent = text;
         el.style.color = color || '';
+        currentSpokenText = spokenText || text;
+        maybeSpeak(currentSpokenText, 320);
     }
 
     function updateOptions() {
@@ -2677,24 +2933,35 @@
             }
             game.freeChoice = false;
             game.correct = classicAnswer(p);
-            setInstruction(instructionForPuzzle(), '');
+            setInstruction(instructionForPuzzle(), '', spokenInstructionForPuzzle());
             renderAnswers(numberOptions(game.correct, state.numberSpace));
             return;
         }
         if (p.kind === 'decomp') {
             game.freeChoice = false;
             game.correct = decompAnswer(p);
-            setInstruction(instructionForPuzzle(), '');
+            setInstruction(instructionForPuzzle(), '', spokenInstructionForPuzzle());
             renderAnswers(numberOptions(game.correct, p.target));
             return;
         }
         if (p.kind === 'neighbor' || p.kind === 'compare') {
             game.freeChoice = false;
             game.correct = p.answer;
-            setInstruction(instructionForPuzzle(), '');
+            setInstruction(instructionForPuzzle(), '', spokenInstructionForPuzzle());
             renderAnswers(p.kind === 'compare'
                 ? compareOptions(p.a, p.b, p.numberSpace)
                 : numberOptions(p.answer, p.numberSpace));
+            return;
+        }
+        if (p.kind === 'numberLine') {
+            if (p.active < 0) {
+                if (numberLineComplete(p)) newRound();
+                return;
+            }
+            game.freeChoice = false;
+            game.correct = numberLineAnswer(p);
+            setInstruction(instructionForPuzzle(), '', spokenInstructionForPuzzle());
+            renderAnswers(numberOptions(game.correct, p.numberSpace));
             return;
         }
         game.freeChoice = false;
@@ -2703,7 +2970,7 @@
         } else {
             game.correct = equationAnswer(p);
         }
-        setInstruction(instructionForPuzzle(), '');
+        setInstruction(instructionForPuzzle(), '', spokenInstructionForPuzzle());
         renderAnswers(numberOptions(game.correct, state.numberSpace));
     }
 
@@ -2748,6 +3015,7 @@
 
     function onAnswerClicked(value, button) {
         if (!game || !game.accepting) return;
+        stopSpeech();
         if (value === game.correct) {
             handleCorrect(button, value);
         } else {
@@ -2803,6 +3071,10 @@
             p.filled[p.activeRow][p.activeCol] = true;
             selectNextClassic(p);
             renderBoard();
+        } else if (p.kind === 'numberLine') {
+            p.slots[p.active].filled = true;
+            selectNextNumberLine(p);
+            renderBoard();
         }
 
         if (firstTry) {
@@ -2819,6 +3091,13 @@
                 showCompletion();
             } else if (game.puzzle.kind === 'classicPyramid') {
                 if (classicComplete(game.puzzle)) {
+                    newRound();
+                } else {
+                    game.accepting = true;
+                    updateOptions();
+                }
+            } else if (game.puzzle.kind === 'numberLine') {
+                if (numberLineComplete(game.puzzle)) {
                     newRound();
                 } else {
                     game.accepting = true;
@@ -2849,7 +3128,7 @@
             if (!game) return;
             button.classList.remove('wrong');
             game.accepting = true;
-            setInstruction(instructionForPuzzle(), '');
+            setInstruction(instructionForPuzzle(), '', spokenInstructionForPuzzle());
         }, 650);
     }
 
@@ -2882,6 +3161,10 @@
             body += '<p>Level ' + lvl + ' erreicht!</p>';
         }
         createConfetti();
+        var spoken = 'Super gemacht! Du hast ' + starsText(sessionStars) + ' gesammelt.';
+        if (perfectBonus) spoken += ' Perfekte Runde!';
+        if (game.leveledUp) spoken += ' Level ' + lvl + ' erreicht!';
+        maybeSpeak(spoken, 300);
         openModal({
             title: 'Super gemacht!',
             body: body,
@@ -3612,6 +3895,19 @@
 
     /* ---------------- global events ---------------- */
 
+    document.addEventListener('pointerdown', function () {
+        speechUnlocked = true;
+    }, { once: true, capture: true });
+
+    document.addEventListener('change', function (event) {
+        if (event.target && event.target.id === 'voiceToggle') {
+            state.voiceEnabled = event.target.checked;
+            saveState();
+            if (!state.voiceEnabled) stopSpeech();
+            else showToast('Vorlesen ist an');
+        }
+    });
+
     document.addEventListener('click', function (event) {
         ensureAudio();
 
@@ -3717,6 +4013,7 @@
             else if (mode === 'house-profi') startGame('houseProfi');
             else if (mode === 'pyramid-profi') startGame('pyramidProfi');
             else if (mode === 'number-sense') showNumberSenseDialog();
+            else if (mode === 'number-line') startGame('numberLine');
             else if (mode === 'equations') showOperationModal(false);
             else if (mode === 'profi') showOperationModal(true);
             return;
@@ -3805,7 +4102,31 @@
             updateOptions();
             return;
         }
+
+        target = event.target.closest('[data-nl-slot]');
+        if (target && game && game.accepting && game.puzzle && game.puzzle.kind === 'numberLine') {
+            var nlId = target.getAttribute('data-nl-slot');
+            for (var nli = 0; nli < game.puzzle.slots.length; nli++) {
+                if (game.puzzle.slots[nli].id === nlId && !game.puzzle.slots[nli].filled) {
+                    game.puzzle.active = nli;
+                    renderBoard();
+                    updateOptions();
+                    return;
+                }
+            }
+        }
     });
+
+    var speakButton = $('#speakInstruction');
+    if (speakButton) {
+        if (!speechSupported) {
+            speakButton.classList.add('hidden');
+        } else {
+            speakButton.addEventListener('click', function () {
+                speakText(currentSpokenText || ($('#instruction') ? $('#instruction').textContent : ''), true);
+            });
+        }
+    }
 
     var avatarCard = $('#avatarCard');
     if (avatarCard) {
@@ -3902,6 +4223,10 @@
         }
         if (mode === 'numberSense' || mode === 'number-sense') {
             startGame('numberSense', null, 'mixed');
+            return true;
+        }
+        if (mode === 'numberLine' || mode === 'number-line') {
+            startGame('numberLine');
             return true;
         }
         if (mode === 'equations') {
