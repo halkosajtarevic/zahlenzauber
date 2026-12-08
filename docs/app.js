@@ -10,9 +10,18 @@
     var PUBLIC_APP_URL = 'https://halkosajtarevic.github.io/zahlenzauber/';
     var TRANSFER_PREFIX = 'ZZ1_';
     var LEVEL_STEP = 25;
-    var MODE_KEYS = ['pyramid', 'house', 'equations', 'profi', 'classicPyramid', 'houseProfi'];
+    var MODE_KEYS = ['pyramid', 'house', 'equations', 'profi', 'classicPyramid', 'houseProfi', 'neighbors', 'compare'];
     var LOOK_COLOR_KEYS = ['hair', 'skin', 'glasses', 'headwear', 'backpack', 'shirt', 'companion'];
     var LOOK_PATTERNS = ['auto', 'plain', 'stripes', 'dots', 'stars', 'rainbow'];
+    var VISUAL_MODES = ['dots', 'dice', 'apples', 'pears', 'digits'];
+    var DICE_PIPS = {
+        1: [4],
+        2: [0, 8],
+        3: [0, 4, 8],
+        4: [0, 2, 6, 8],
+        5: [0, 2, 4, 6, 8],
+        6: [0, 2, 3, 5, 6, 8]
+    };
 
     var CATEGORIES = [
         { id: 'hairStyle', label: 'Frisur' },
@@ -144,7 +153,9 @@
         { key: 'equations', label: 'Rechnungen' },
         { key: 'profi', label: 'Profi' },
         { key: 'classicPyramid', label: 'Pyramide' },
-        { key: 'houseProfi', label: 'Haus-Profi' }
+        { key: 'houseProfi', label: 'Haus-Profi' },
+        { key: 'neighbors', label: 'Nachbarn' },
+        { key: 'compare', label: 'Vergleichen' }
     ];
 
     function clampInt(value, min, max, fallback) {
@@ -346,7 +357,8 @@
             look: defaultLook(),
             savedLooks: [],
             mastery: {},
-            daily: normalizeDaily(null)
+            daily: normalizeDaily(null),
+            lastVisualMode: null
         };
     }
 
@@ -370,6 +382,8 @@
         base.savedLooks = normalizeSavedLooks(source.savedLooks);
         base.mastery = normalizeMastery(source.mastery);
         base.daily = normalizeDaily(source.daily);
+        base.lastVisualMode = VISUAL_MODES.indexOf(source.lastVisualMode) !== -1
+            ? source.lastVisualMode : null;
 
         if (Object.prototype.toString.call(source.owned) === '[object Array]') {
             var seen = {};
@@ -1942,143 +1956,137 @@
                     textFill = '#332A3D';
                 }
 
-                var shown = (isMissing && !isFilled) ? '?' : String(value);
-                var fontSize = Math.min(cellH * 0.52, (w * 0.72) / (0.62 * shown.length));
+                var content;
+                if (isMissing && !isFilled) {
+                    var fontSize = Math.min(cellH * 0.52, (w * 0.72) / 0.62);
+                    content = '<text x="' + (x + w / 2) + '" y="' + (y + h / 2)
+                        + '" text-anchor="middle" dominant-baseline="central" font-size="' + fontSize
+                        + '" fill="' + textFill + '">?</text>';
+                } else {
+                    content = svgNumberVisual(value, x + w / 2, y + h / 2,
+                        w * 0.78, h * 0.62, visualModeNow(), textFill);
+                }
 
                 svg += '<g' + groupAttrs + '>'
                     + '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h
                     + '" rx="' + rx + '" fill="' + fill + '" stroke="' + stroke
                     + '" stroke-width="' + strokeWidth + '"' + dash + '/>'
-                    + '<text x="' + (x + w / 2) + '" y="' + (y + h / 2)
-                    + '" text-anchor="middle" dominant-baseline="central" font-size="' + fontSize
-                    + '" fill="' + textFill + '">' + shown + '</text></g>';
+                    + content + '</g>';
             }
         }
         return svg + '</svg>';
     }
 
     function makeDecomp(n) {
-        var maxTarget = Math.min(Math.max(3, n), 20);
+        var maxTarget = Math.min(Math.max(3, n), 10);
         var target = randInt(3, maxTarget);
-        var rows = [];
-        for (var left = 0; left <= target; left++) {
-            rows.push({
-                left: left,
-                right: target - left,
-                missingLeft: false,
-                missingRight: false,
-                filledLeft: false,
-                filledRight: false
-            });
-        }
-        shuffle(rows);
-
-        var fullRows = target >= 6 ? 2 : 1;
-        var singleRows = target >= 6 ? 2 : 1;
-        var used = 0;
-        for (var f = 0; f < fullRows && used < rows.length; f++, used++) {
-            rows[used].missingLeft = true;
-            rows[used].missingRight = true;
-        }
-        for (var single = 0; single < singleRows && used < rows.length; single++, used++) {
-            if (Math.random() < 0.5) rows[used].missingLeft = true;
-            else rows[used].missingRight = true;
-        }
-
-        var puzzle = {
+        var left = randInt(0, target);
+        var right = target - left;
+        return {
             kind: 'decomp',
             numberSpace: n,
             target: target,
-            rows: rows,
-            activeRow: -1,
-            activeSide: -1,
-            freeChoice: false
+            left: left,
+            right: right,
+            missingSlot: Math.random() < 0.5 ? 1 : 2,
+            variant: Math.random() < 0.5 ? 'bond' : 'equation'
         };
-        selectNextDecomp(puzzle);
-        return puzzle;
     }
 
-    function selectNextDecomp(p) {
-        for (var i = 0; i < p.rows.length; i++) {
-            var row = p.rows[i];
-            if (row.missingLeft && !row.filledLeft) {
-                p.activeRow = i;
-                p.activeSide = 0;
-                return true;
-            }
-            if (row.missingRight && !row.filledRight) {
-                p.activeRow = i;
-                p.activeSide = 1;
-                return true;
-            }
-        }
-        p.activeRow = -1;
-        p.activeSide = -1;
-        return false;
+    function decompAnswer(p) {
+        return p.missingSlot === 1 ? p.left : p.right;
     }
 
-    function decompComplete(p) {
-        for (var i = 0; i < p.rows.length; i++) {
-            var row = p.rows[i];
-            if (row.missingLeft && !row.filledLeft) return false;
-            if (row.missingRight && !row.filledRight) return false;
-        }
-        return true;
+    function makeNumberSense(type, n) {
+        var actual = type;
+        if (type === 'mixed') actual = Math.random() < 0.5 ? 'neighbors' : 'compare';
+        if (actual === 'compare') return makeCompare(n);
+        return makeNeighbor(n);
     }
 
-    function decompActiveInfo(p) {
-        var row = p.rows[p.activeRow];
-        if (!row) return { free: false, correct: 0, row: null, side: -1 };
-        var side = p.activeSide;
-        var otherVisible = side === 0
-            ? (!row.missingRight || row.filledRight)
-            : (!row.missingLeft || row.filledLeft);
-        var otherValue = side === 0 ? row.right : row.left;
-        if (otherVisible) {
-            return { free: false, correct: p.target - otherValue, row: row, side: side };
-        }
-        return { free: true, correct: null, row: row, side: side };
-    }
-
-    function fillDecomp(p, value) {
-        var row = p.rows[p.activeRow];
-        var side = p.activeSide;
-        var info = decompActiveInfo(p);
-        var complement = p.target - value;
-
-        if (side === 0) {
-            row.left = value;
-            row.filledLeft = true;
+    function makeNeighbor(n) {
+        var direction = Math.random() < 0.5 ? 'before' : 'after';
+        var target;
+        var answer;
+        if (direction === 'before') {
+            target = randInt(1, n);
+            answer = target - 1;
         } else {
-            row.right = value;
-            row.filledRight = true;
+            target = randInt(0, Math.max(0, n - 1));
+            answer = target + 1;
         }
-
-        selectNextDecomp(p);
-        return { free: info.free, complement: complement };
+        return {
+            kind: 'neighbor',
+            numberSpace: n,
+            target: target,
+            direction: direction,
+            answer: answer
+        };
     }
 
-    function freeChoiceOptions(target) {
-        var values = {};
-        var list = [];
+    function makeCompare(n) {
+        var a = randInt(0, n);
+        var b = randInt(0, n);
+        var guard = 0;
+        while (b === a && guard < 50) {
+            b = randInt(0, n);
+            guard++;
+        }
+        if (b === a) b = a === 0 ? 1 : a - 1;
+        var ask = Math.random() < 0.5 ? 'greater' : 'smaller';
+        return {
+            kind: 'compare',
+            numberSpace: n,
+            a: a,
+            b: b,
+            ask: ask,
+            answer: ask === 'greater' ? Math.max(a, b) : Math.min(a, b)
+        };
+    }
+
+    function compareOptions(a, b, max) {
+        var values = [a, b];
+        var seen = {};
+        seen[a] = true;
+        seen[b] = true;
         var attempts = 0;
-        while (list.length < 4 && attempts < 200) {
+        while (values.length < 4 && attempts < 100) {
             attempts++;
-            var value = randInt(0, target);
-            if (!values[value]) {
-                values[value] = true;
-                list.push(value);
+            var value = randInt(0, max);
+            if (!seen[value]) {
+                seen[value] = true;
+                values.push(value);
             }
         }
-        while (list.length < 4) {
-            for (var i = 0; i <= target && list.length < 4; i++) {
-                if (!values[i]) {
-                    values[i] = true;
-                    list.push(i);
+        while (values.length < 4) {
+            for (var i = 0; i <= max && values.length < 4; i++) {
+                if (!seen[i]) {
+                    seen[i] = true;
+                    values.push(i);
                 }
             }
         }
-        return shuffle(list);
+        return shuffle(values);
+    }
+
+    function numberSenseHtml(p) {
+        var mode = visualModeNow();
+        if (p.kind === 'neighbor') {
+            var target = numberVisualHtml(p.target, 'sense', mode);
+            var question = '<span class="num-question">?</span>';
+            var left = p.direction === 'before' ? question : target;
+            var right = p.direction === 'after' ? question : target;
+            return '<div class="number-sense">'
+                + '<div class="sense-card' + (p.direction === 'before' ? ' missing' : '') + '">' + left + '</div>'
+                + '<span class="sense-arrow">→</span>'
+                + '<div class="sense-card' + (p.direction === 'after' ? ' missing' : '') + '">' + right + '</div>'
+                + '</div>';
+        }
+        return '<div class="number-sense">'
+            + '<div class="sense-card">' + numberVisualHtml(p.a, 'sense', mode) + '</div>'
+            + '<span class="sense-vs">?</span>'
+            + '<div class="sense-card">' + numberVisualHtml(p.b, 'sense', mode) + '</div>'
+            + '</div>';
     }
 
     function makeHouse(n, wholeOnly) {
@@ -2249,34 +2257,175 @@
         return shuffle(list);
     }
 
+    function visualModeFor(value, mode) {
+        if (mode === 'digits' || value > 10 || value === 0) return 'digits';
+        return mode;
+    }
+
+    function appleSvg() {
+        return '<svg viewBox="0 0 24 24" aria-hidden="true">'
+            + '<circle cx="12" cy="14" r="7" fill="#E5484D"/>'
+            + '<path d="M12 7 C12 4 14 3 16 3 C16 5 14 7 12 7Z" fill="#2EBB6B"/>'
+            + '<rect x="11.4" y="4" width="1.2" height="4" rx="0.6" fill="#7A4A1E"/></svg>';
+    }
+
+    function pearSvg() {
+        return '<svg viewBox="0 0 24 24" aria-hidden="true">'
+            + '<path d="M12 4 C9 7 9 9 10 11 C7 12 6 15 7 18 C8 21 16 21 17 18 '
+            + 'C18 15 17 12 14 11 C15 9 15 7 12 4Z" fill="#A3E635"/>'
+            + '<path d="M12 4 C12 2 14 2 15 2 C15 4 13 5 12 4Z" fill="#2EBB6B"/></svg>';
+    }
+
+    function numberVisualHtml(value, context, mode) {
+        var visual = visualModeFor(value, mode);
+        var cls = 'num-visual nv-' + context;
+        if (visual === 'digits') {
+            return '<span class="num-digit">' + value + '</span>';
+        }
+        if (visual === 'dots') {
+            var dots = '';
+            for (var i = 0; i < value; i++) dots += '<span class="nv-dot"></span>';
+            return '<span class="' + cls + ' nv-dots" role="img" aria-label="' + value + '">'
+                + '<span class="nv-dot-wrap">' + dots + '</span></span>';
+        }
+        if (visual === 'dice') {
+            var diceValues = value <= 6 ? [value] : [5, value - 5];
+            var dice = '';
+            diceValues.forEach(function (v) {
+                var pips = '';
+                for (var p = 0; p < 9; p++) {
+                    pips += '<span class="nv-pip' + (DICE_PIPS[v].indexOf(p) !== -1 ? ' on' : '') + '"></span>';
+                }
+                dice += '<span class="nv-die">' + pips + '</span>';
+            });
+            return '<span class="' + cls + ' nv-dice" role="img" aria-label="' + value + '">'
+                + '<span class="nv-dice-wrap">' + dice + '</span></span>';
+        }
+        var fruit = visual === 'apples' ? appleSvg() : pearSvg();
+        var icons = '';
+        for (var f = 0; f < value; f++) icons += '<span class="nv-fruit">' + fruit + '</span>';
+        return '<span class="' + cls + ' nv-fruits" role="img" aria-label="' + value + '">'
+            + '<span class="nv-fruit-wrap">' + icons + '</span></span>';
+    }
+
+    function svgNumberVisual(value, cx, cy, w, h, mode, color) {
+        var visual = visualModeFor(value, mode);
+        if (visual === 'digits') {
+            var fontSize = Math.min(h * 0.55, (w * 0.78) / (0.6 * String(value).length));
+            return '<text x="' + cx + '" y="' + cy
+                + '" text-anchor="middle" dominant-baseline="central" font-size="' + fontSize
+                + '" fill="' + color + '">' + value + '</text>';
+        }
+        var out = '';
+        if (visual === 'dots') {
+            var cols = 5;
+            var rows = Math.ceil(value / cols);
+            var cw = w / cols;
+            var ch = h / rows;
+            var dotR = Math.min(cw, ch) * 0.28;
+            for (var i = 0; i < value; i++) {
+                var x = cx - w / 2 + cw * ((i % cols) + 0.5);
+                var y = cy - h / 2 + ch * (Math.floor(i / cols) + 0.5);
+                out += '<circle cx="' + x + '" cy="' + y + '" r="' + dotR + '" fill="' + color + '"/>';
+            }
+            return out;
+        }
+        if (visual === 'dice') {
+            var diceValues = value <= 6 ? [value] : [5, value - 5];
+            var dieSize = Math.min((w * 0.90) / diceValues.length - 3, h * 0.90);
+            var gap = dieSize * 0.12;
+            var totalW = diceValues.length * dieSize + (diceValues.length - 1) * gap;
+            var startX = cx - totalW / 2;
+            var top = cy - dieSize / 2;
+            for (var d = 0; d < diceValues.length; d++) {
+                var dx = startX + d * (dieSize + gap);
+                out += '<rect x="' + dx + '" y="' + top + '" width="' + dieSize + '" height="' + dieSize
+                    + '" rx="' + (dieSize * 0.16) + '" fill="#FFFFFF" stroke="' + color
+                    + '" stroke-width="' + Math.max(1, dieSize * 0.055) + '"/>';
+                var pad = dieSize * 0.18;
+                var inner = dieSize - pad * 2;
+                var step = inner / 2;
+                DICE_PIPS[diceValues[d]].forEach(function (pip) {
+                    var col = pip % 3;
+                    var row = Math.floor(pip / 3);
+                    out += '<circle cx="' + (dx + pad + col * step) + '" cy="' + (top + pad + row * step)
+                        + '" r="' + (dieSize * 0.085) + '" fill="' + color + '"/>';
+                });
+            }
+            return out;
+        }
+        var cols = 5;
+        var rows = value <= 5 ? 1 : 2;
+        var cellW = w / cols;
+        var cellH = h / rows;
+        var icon = Math.min(cellW, cellH) * 0.72;
+        for (var f = 0; f < value; f++) {
+            var col = f % cols;
+            var row = Math.floor(f / cols);
+            var fx = cx - w / 2 + cellW * (col + 0.5);
+            var fy = cy - h / 2 + cellH * (row + 0.5);
+            if (visual === 'apples') {
+                out += '<circle cx="' + fx + '" cy="' + (fy + icon * 0.08) + '" r="' + (icon * 0.42)
+                    + '" fill="#E5484D"/>';
+                out += '<path d="M' + fx + ' ' + (fy - icon * 0.35)
+                    + ' C' + (fx + icon * 0.1) + ' ' + (fy - icon * 0.65)
+                    + ' ' + (fx + icon * 0.35) + ' ' + (fy - icon * 0.6)
+                    + ' ' + (fx + icon * 0.4) + ' ' + (fy - icon * 0.55)
+                    + ' C' + (fx + icon * 0.3) + ' ' + (fy - icon * 0.2)
+                    + ' ' + (fx + icon * 0.1) + ' ' + (fy - icon * 0.2)
+                    + ' ' + fx + ' ' + (fy - icon * 0.35) + ' Z" fill="#2EBB6B"/>';
+            } else {
+                out += '<ellipse cx="' + fx + '" cy="' + (fy + icon * 0.12) + '" rx="' + (icon * 0.36)
+                    + '" ry="' + (icon * 0.48) + '" fill="#A3E635"/>';
+                out += '<ellipse cx="' + fx + '" cy="' + (fy - icon * 0.18) + '" rx="' + (icon * 0.22)
+                    + '" ry="' + (icon * 0.22) + '" fill="#A3E635"/>';
+                out += '<path d="M' + fx + ' ' + (fy - icon * 0.4)
+                    + ' C' + (fx + icon * 0.1) + ' ' + (fy - icon * 0.6)
+                    + ' ' + (fx + icon * 0.3) + ' ' + (fy - icon * 0.5)
+                    + ' ' + (fx + icon * 0.35) + ' ' + (fy - icon * 0.42)
+                    + ' Z" fill="#2EBB6B"/>';
+            }
+        }
+        return out;
+    }
+
+    function visualModeNow() {
+        return game ? game.visualMode : 'digits';
+    }
+
     /* ---------------- board rendering ---------------- */
 
     function decompHtml(p) {
-        var html = '<div class="decomp-content">'
-            + '<div class="decomp-head"><span>Zerlege die</span><strong>' + p.target + '</strong></div>'
-            + '<div class="decomp-grid">';
-        p.rows.forEach(function (row, index) {
-            html += '<div class="pair">'
-                + decompCellHtml(row, index, 0)
-                + '<span class="pplus">+</span>'
-                + decompCellHtml(row, index, 1)
-                + '</div>';
-        });
-        return html + '</div></div>';
-    }
+        var mode = visualModeNow();
+        var left = p.missingSlot === 1
+            ? '<span class="num-question">?</span>'
+            : numberVisualHtml(p.left, 'bond', mode);
+        var right = p.missingSlot === 2
+            ? '<span class="num-question">?</span>'
+            : numberVisualHtml(p.right, 'bond', mode);
+        var whole = numberVisualHtml(p.target, 'bond', mode);
 
-    function decompCellHtml(row, index, side) {
-        var missing = side === 0 ? row.missingLeft : row.missingRight;
-        var filled = side === 0 ? row.filledLeft : row.filledRight;
-        var value = side === 0 ? row.left : row.right;
-        if (missing && !filled) {
-            var active = game && game.puzzle
-                && game.puzzle.activeRow === index && game.puzzle.activeSide === side;
-            return '<button type="button" class="pnum missing' + (active ? ' active' : '')
-                + '" data-decomp-row="' + index + '" data-decomp-side="' + side
-                + '" aria-label="Fehlende Zahl">?</button>';
+        if (p.variant === 'equation') {
+            var tokens;
+            if (p.missingSlot === 1) {
+                tokens = ['<span class="eq-q">?</span>', '<span class="eq-op">+</span>',
+                    numberVisualHtml(p.right, 'token', mode), '<span class="eq-op">=</span>',
+                    numberVisualHtml(p.target, 'token', mode)];
+            } else {
+                tokens = [numberVisualHtml(p.left, 'token', mode), '<span class="eq-op">+</span>',
+                    '<span class="eq-q">?</span>', '<span class="eq-op">=</span>',
+                    numberVisualHtml(p.target, 'token', mode)];
+            }
+            return '<div class="equation decomp-equation">' + tokens.join('') + '</div>';
         }
-        return '<span class="pnum' + (missing ? ' filled' : '') + '">' + value + '</span>';
+
+        return '<div class="decomp-single">'
+            + '<div class="bond-whole">' + whole + '</div>'
+            + '<div class="bond-parts">'
+            + '<div class="bond-part' + (p.missingSlot === 1 ? ' missing' : '') + '">' + left + '</div>'
+            + '<span class="bond-plus">+</span>'
+            + '<div class="bond-part' + (p.missingSlot === 2 ? ' missing' : '') + '">' + right + '</div>'
+            + '</div></div>';
     }
 
     function houseSlotSvg(x, y, w, h, isCircle, missing, value) {
@@ -2299,18 +2448,20 @@
             strokeWidth = 2.5;
             textFill = '#332A3D';
         }
-        var shown = missing ? '?' : String(value);
-        var size = Math.min(w, h);
-        var fontSize = Math.min(size * 0.58, (w * 0.72) / (0.62 * shown.length));
         var shape = isCircle
             ? '<circle cx="' + cx + '" cy="' + cy + '" r="' + (w / 2) + '" fill="' + fill
                 + '" stroke="' + stroke + '" stroke-width="' + strokeWidth + '"' + dash + '/>'
             : '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h
                 + '" rx="14" fill="' + fill + '" stroke="' + stroke + '" stroke-width="'
                 + strokeWidth + '"' + dash + '/>';
-        return shape + '<text x="' + cx + '" y="' + cy
-            + '" text-anchor="middle" dominant-baseline="central" font-size="' + fontSize
-            + '" fill="' + textFill + '">' + shown + '</text>';
+        if (missing) {
+            var size = Math.min(w, h);
+            var fontSize = Math.min(size * 0.58, w * 0.72 / 0.62);
+            return shape + '<text x="' + cx + '" y="' + cy
+                + '" text-anchor="middle" dominant-baseline="central" font-size="' + fontSize
+                + '" fill="' + textFill + '">?</text>';
+        }
+        return shape + svgNumberVisual(value, cx, cy, w * 0.74, h * 0.58, visualModeNow(), textFill);
     }
 
     function houseSvg(h) {
@@ -2342,21 +2493,20 @@
     }
 
     function equationHtml(e) {
-        var left = e.slot === 0 ? '?' : String(e.a);
-        var right = e.slot === 1 ? '?' : String(e.b);
-        var result = e.slot === 2 ? '?' : String(e.result);
+        var mode = visualModeNow();
+        var left = e.slot === 0 ? '<span class="eq-q">?</span>' : numberVisualHtml(e.a, 'token', mode);
+        var right = e.slot === 1 ? '<span class="eq-q">?</span>' : numberVisualHtml(e.b, 'token', mode);
+        var result = e.slot === 2 ? '<span class="eq-q">?</span>' : numberVisualHtml(e.result, 'token', mode);
         var symbol = equationSymbol(e.op);
-        var tokens = [left, symbol, right, '=', result];
-        var compact = tokens.join('').length > 9;
-        var html = '<div class="equation' + (compact ? ' compact' : '') + '">';
-        tokens.forEach(function (token) {
-            if (token === '?') {
-                html += '<span class="eq-q">?</span>';
-            } else {
-                html += '<span>' + escapeHtml(token) + '</span>';
-            }
+        var tokens = [left, '<span class="eq-op">' + symbol + '</span>', right,
+            '<span class="eq-op">=</span>', result];
+        var digitText = String(e.a) + symbol + String(e.b) + '=' + String(e.result);
+        var hasSymbols = mode !== 'digits' && [e.a, e.b, e.result].some(function (v) {
+            return v > 0 && v <= 10;
         });
-        return html + '</div>';
+        var compact = !hasSymbols && digitText.length > 9;
+        return '<div class="equation' + (compact ? ' compact' : '') + (hasSymbols ? ' symbols' : '')
+            + '">' + tokens.join('') + '</div>';
     }
 
     function renderBoard() {
@@ -2368,6 +2518,8 @@
             board.innerHTML = decompHtml(p);
         } else if (p.kind === 'classicPyramid') {
             board.innerHTML = classicPyramidSvg(p);
+        } else if (p.kind === 'neighbor' || p.kind === 'compare') {
+            board.innerHTML = numberSenseHtml(p);
         } else if (p.kind === 'house') {
             board.innerHTML = houseSvg(p);
         } else {
@@ -2377,7 +2529,12 @@
 
     /* ---------------- game ---------------- */
 
-    function gameTitle(mode, op) {
+    function gameTitle(mode, op, numberGameType) {
+        if (mode === 'numberSense') {
+            if (numberGameType === 'neighbors') return 'Nachbarzahlen';
+            if (numberGameType === 'compare') return 'Größer & Kleiner';
+            return 'Nachbarn & Vergleichen';
+        }
         if (mode === 'pyramid') return 'Zahlenzerlegung';
         if (mode === 'pyramidProfi') return 'Zahlenpyramide';
         if (mode === 'house') return 'Zahlenhaus';
@@ -2390,13 +2547,25 @@
         return 'Rechnungen · Plus';
     }
 
-    function startGame(mode, op) {
+    function pickVisualMode() {
+        var options = VISUAL_MODES.filter(function (mode) {
+            return mode !== state.lastVisualMode;
+        });
+        var chosen = options[randInt(0, options.length - 1)];
+        state.lastVisualMode = chosen;
+        saveState();
+        return chosen;
+    }
+
+    function startGame(mode, op, numberGameType) {
         ensureAudio();
         closeModal();
         clearGameTimer();
         game = {
             mode: mode,
             op: op || 'ADD',
+            numberGameType: numberGameType || 'mixed',
+            visualMode: pickVisualMode(),
             solved: 0,
             sessionStars: 0,
             streak: 0,
@@ -2413,7 +2582,7 @@
             perfectAwarded: false,
             timer: null
         };
-        $('#gameTitle').textContent = gameTitle(mode, game.op);
+        $('#gameTitle').textContent = gameTitle(mode, game.op, game.numberGameType);
         setScreen('game');
         updateHud();
         newRound();
@@ -2437,6 +2606,8 @@
             game.puzzle = makeHouse(n, true);
         } else if (game.mode === 'equation') {
             game.puzzle = nextEquation(game.op, n);
+        } else if (game.mode === 'numberSense') {
+            game.puzzle = makeNumberSense(game.numberGameType, n);
         } else {
             game.puzzle = makeDecomp(n);
         }
@@ -2448,7 +2619,9 @@
     function currentTaskKey() {
         if (!game || !game.puzzle) return '';
         var p = game.puzzle;
-        if (p.kind === 'decomp') return 'd:' + p.activeRow + ':' + p.activeSide;
+        if (p.kind === 'decomp') return 'd:' + p.target + ':' + p.left + ':' + p.right + ':' + p.missingSlot + ':' + p.variant;
+        if (p.kind === 'neighbor') return 'n:' + p.target + ':' + p.direction;
+        if (p.kind === 'compare') return 'c:' + p.a + ':' + p.b + ':' + p.ask;
         if (p.kind === 'classicPyramid') return 'p:' + p.activeRow + ':' + p.activeCol;
         if (p.kind === 'house') return 'h:' + p.whole + ':' + p.left + ':' + p.right + ':' + p.slot;
         if (p.kind === 'equation') return 'e:' + p.a + ':' + p.b + ':' + p.result + ':' + p.op + ':' + p.slot;
@@ -2460,14 +2633,23 @@
         if (game.mode === 'equation') {
             return (game.op === 'MUL' || game.op === 'DIV' || game.op === 'MIXED') ? 'profi' : 'equations';
         }
+        if (game.mode === 'numberSense') {
+            return game.puzzle && game.puzzle.kind === 'compare' ? 'compare' : 'neighbors';
+        }
         return game.mode;
     }
 
     function instructionForPuzzle() {
         if (!game || !game.puzzle) return '';
         var p = game.puzzle;
-        if (p.kind === 'decomp') return 'Zerlege die ' + p.target + '. Welche Zahl fehlt?';
+        if (p.kind === 'decomp') return 'Zerlege die Zahl. Welche Zahl fehlt?';
         if (p.kind === 'classicPyramid') return 'Welche Zahl gehört ins markierte Feld?';
+        if (p.kind === 'neighbor') {
+            return p.direction === 'before' ? 'Welche Zahl kommt davor?' : 'Welche Zahl kommt danach?';
+        }
+        if (p.kind === 'compare') {
+            return p.ask === 'greater' ? 'Welche Zahl ist größer?' : 'Welche Zahl ist kleiner?';
+        }
         if (p.kind === 'house') {
             return p.slot === 0
                 ? 'Die beiden Teile sind da. Welche Zahl gehört in den Kreis?'
@@ -2500,21 +2682,19 @@
             return;
         }
         if (p.kind === 'decomp') {
-            if (p.activeRow < 0) {
-                if (decompComplete(p)) newRound();
-                return;
-            }
-            var info = decompActiveInfo(p);
-            game.freeChoice = info.free;
-            if (info.free) {
-                game.correct = null;
-                setInstruction('Wähle eine Zahl. Danach fehlt noch die Partnerzahl.', '');
-                renderAnswers(freeChoiceOptions(p.target));
-            } else {
-                game.correct = info.correct;
-                setInstruction(instructionForPuzzle(), '');
-                renderAnswers(numberOptions(info.correct, p.target));
-            }
+            game.freeChoice = false;
+            game.correct = decompAnswer(p);
+            setInstruction(instructionForPuzzle(), '');
+            renderAnswers(numberOptions(game.correct, p.target));
+            return;
+        }
+        if (p.kind === 'neighbor' || p.kind === 'compare') {
+            game.freeChoice = false;
+            game.correct = p.answer;
+            setInstruction(instructionForPuzzle(), '');
+            renderAnswers(p.kind === 'compare'
+                ? compareOptions(p.a, p.b, p.numberSpace)
+                : numberOptions(p.answer, p.numberSpace));
             return;
         }
         game.freeChoice = false;
@@ -2529,12 +2709,17 @@
 
     function renderAnswers(options) {
         game.options = options;
+        var mode = visualModeNow();
         var html = '';
         options.forEach(function (value) {
+            var visual = visualModeFor(value, mode);
             var digits = String(value).length;
-            var sizeClass = digits >= 4 ? ' tiny' : (digits === 3 ? ' small' : '');
+            var sizeClass = visual === 'digits'
+                ? (digits >= 4 ? ' tiny' : (digits === 3 ? ' small' : ''))
+                : ' has-symbols';
             html += '<button type="button" class="answer' + sizeClass + '" data-answer="' + value
-                + '" aria-label="' + value + '">' + value + '</button>';
+                + '" aria-label="' + value + '">'
+                + numberVisualHtml(value, 'answer', mode) + '</button>';
         });
         $('#answers').innerHTML = html;
     }
@@ -2563,10 +2748,6 @@
 
     function onAnswerClicked(value, button) {
         if (!game || !game.accepting) return;
-        if (game.puzzle && game.puzzle.kind === 'decomp' && game.freeChoice) {
-            handleCorrect(button, value);
-            return;
-        }
         if (value === game.correct) {
             handleCorrect(button, value);
         } else {
@@ -2581,88 +2762,61 @@
         button.classList.add('correct');
 
         var p = game.puzzle;
-        var freeDecomp = p.kind === 'decomp' && decompActiveInfo(p).free;
         var taskKey = currentTaskKey();
         var firstTry = !game.mistakeTasks[taskKey];
         var earned = 0;
 
-        if (!freeDecomp) {
-            ensureDaily();
-            var levelBefore = level();
-            var modeKey = currentModeKey();
-            game.solved++;
-            state.totalCorrect++;
-            if (state.daily.modes.indexOf(modeKey) === -1) state.daily.modes.push(modeKey);
-            var mastery = state.mastery[modeKey] || { seen: 0, firstTry: 0 };
-            mastery.seen++;
-            if (firstTry) {
-                mastery.firstTry++;
-                state.firstTryCorrect++;
-                state.daily.firstTry++;
-                state.stars++;
-                game.sessionStars++;
-                game.streak++;
-                if (game.streak > state.bestStreak) state.bestStreak = game.streak;
-                earned = 1;
-            } else {
-                game.streak = 0;
-            }
-            state.mastery[modeKey] = mastery;
-            saveState();
-
-            if (firstTry && level() > levelBefore) {
-                game.leveledUp = true;
-                soundLevel();
-                vibrate([0, 18, 40, 18]);
-                showToast('Level ' + level() + ' erreicht!');
-            } else {
-                soundCorrect();
-                vibrate(18);
-            }
+        ensureDaily();
+        var levelBefore = level();
+        var modeKey = currentModeKey();
+        game.solved++;
+        state.totalCorrect++;
+        if (state.daily.modes.indexOf(modeKey) === -1) state.daily.modes.push(modeKey);
+        var mastery = state.mastery[modeKey] || { seen: 0, firstTry: 0 };
+        mastery.seen++;
+        if (firstTry) {
+            mastery.firstTry++;
+            state.firstTryCorrect++;
+            state.daily.firstTry++;
+            state.stars++;
+            game.sessionStars++;
+            game.streak++;
+            if (game.streak > state.bestStreak) state.bestStreak = game.streak;
+            earned = 1;
         } else {
-            ensureAudio();
-            tone(520, 0.11, 'sine', 0.04, 0);
-            vibrate(10);
+            game.streak = 0;
+        }
+        state.mastery[modeKey] = mastery;
+        saveState();
+
+        if (firstTry && level() > levelBefore) {
+            game.leveledUp = true;
+            soundLevel();
+            vibrate([0, 18, 40, 18]);
+            showToast('Level ' + level() + ' erreicht!');
+        } else {
+            soundCorrect();
+            vibrate(18);
         }
 
-        var complement = 0;
-        if (p.kind === 'decomp') {
-            var filled = fillDecomp(p, value);
-            freeDecomp = filled.free;
-            complement = filled.complement;
-            renderBoard();
-        } else if (p.kind === 'classicPyramid') {
+        if (p.kind === 'classicPyramid') {
             p.filled[p.activeRow][p.activeCol] = true;
             selectNextClassic(p);
             renderBoard();
         }
 
-        if (freeDecomp) {
-            setInstruction('Gut! Jetzt die Partnerzahl eintragen.', '#00A88B');
-        } else if (firstTry) {
+        if (firstTry) {
             setInstruction('Richtig! +1 Stern', '#2EBB6B');
         } else {
             setInstruction('Richtig! Beim zweiten Versuch gibt es keinen Stern.', '#2EBB6B');
         }
         updateHud();
 
-        var delay = freeDecomp ? 700 : 750;
+        var delay = 750;
         game.timer = setTimeout(function () {
             if (!game) return;
-            if (freeDecomp) {
-                game.accepting = true;
-                updateOptions();
-                return;
-            }
             if (game.solved >= SESSION_GOAL) {
                 showCompletion();
-            } else if (game.puzzle.kind === 'decomp') {
-                if (decompComplete(game.puzzle)) {
-                    newRound();
-                } else {
-                    game.accepting = true;
-                    updateOptions();
-                }
             } else if (game.puzzle.kind === 'classicPyramid') {
                 if (classicComplete(game.puzzle)) {
                     newRound();
@@ -2716,6 +2870,7 @@
         }
         var mode = game.mode;
         var op = game.op;
+        var numberGameType = game.numberGameType;
         var sessionStars = game.sessionStars;
         var lvl = level();
         var body = '<p>Du hast in dieser Runde <strong>' + starsText(sessionStars)
@@ -2737,7 +2892,7 @@
                     variant: 'primary',
                     onClick: function () {
                         closeModal();
-                        startGame(mode, op);
+                        startGame(mode, op, numberGameType);
                     }
                 },
                 {
@@ -2800,6 +2955,40 @@
             piece.style.transform = 'rotate(' + randInt(0, 180) + 'deg)';
             root.appendChild(piece);
         }
+    }
+
+    function showNumberSenseDialog() {
+        openModal({
+            title: 'Nachbarn & Vergleichen',
+            body: '<p class="choice-hint">Wähle, was du üben möchtest.</p>',
+            actions: [
+                {
+                    label: 'Nachbarzahlen',
+                    variant: 'tonal',
+                    onClick: function () {
+                        closeModal();
+                        startGame('numberSense', null, 'neighbors');
+                    }
+                },
+                {
+                    label: 'Größer / Kleiner',
+                    variant: 'tonal',
+                    onClick: function () {
+                        closeModal();
+                        startGame('numberSense', null, 'compare');
+                    }
+                },
+                {
+                    label: 'Gemischt',
+                    variant: 'tonal',
+                    onClick: function () {
+                        closeModal();
+                        startGame('numberSense', null, 'mixed');
+                    }
+                }
+            ],
+            stack: true
+        });
     }
 
     function showOperationModal(advanced) {
@@ -3527,6 +3716,7 @@
             else if (mode === 'house') startGame('house');
             else if (mode === 'house-profi') startGame('houseProfi');
             else if (mode === 'pyramid-profi') startGame('pyramidProfi');
+            else if (mode === 'number-sense') showNumberSenseDialog();
             else if (mode === 'equations') showOperationModal(false);
             else if (mode === 'profi') showOperationModal(true);
             return;
@@ -3604,15 +3794,6 @@
         target = event.target.closest('[data-answer]');
         if (target && game && game.accepting) {
             onAnswerClicked(Number(target.getAttribute('data-answer')), target);
-            return;
-        }
-
-        target = event.target.closest('[data-decomp-row]');
-        if (target && game && game.accepting && game.puzzle && game.puzzle.kind === 'decomp') {
-            game.puzzle.activeRow = Number(target.getAttribute('data-decomp-row'));
-            game.puzzle.activeSide = Number(target.getAttribute('data-decomp-side'));
-            renderBoard();
-            updateOptions();
             return;
         }
 
@@ -3709,6 +3890,18 @@
         }
         if (mode === 'houseProfi' || mode === 'house-profi') {
             startGame('houseProfi');
+            return true;
+        }
+        if (mode === 'neighbors') {
+            startGame('numberSense', null, 'neighbors');
+            return true;
+        }
+        if (mode === 'compare') {
+            startGame('numberSense', null, 'compare');
+            return true;
+        }
+        if (mode === 'numberSense' || mode === 'number-sense') {
+            startGame('numberSense', null, 'mixed');
             return true;
         }
         if (mode === 'equations') {

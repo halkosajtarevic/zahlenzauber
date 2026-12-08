@@ -24,6 +24,7 @@
     <symbol id="i-pyramid" viewBox="0 0 24 24"><path d="M12 2 3 21h18L12 2zm0 5.2 4.2 8.3H7.8L12 7.2z"/><path d="M4.5 21.5h15V23h-15z"/></symbol>
     <symbol id="i-house" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></symbol>
     <symbol id="i-grid" viewBox="0 0 24 24"><path d="M3 3h7.5v7.5H3zM13.5 3H21v7.5h-7.5zM3 13.5h7.5V21H3zM13.5 13.5H21V21h-7.5z"/></symbol>
+    <symbol id="i-compare" viewBox="0 0 24 24"><path d="M7 4 3 12l4 8h2l-4-8 4-8z"/><path d="M17 4l4 8-4 8h-2l4-8-4-8z"/></symbol>
     <symbol id="i-calc" viewBox="0 0 24 24"><path d="M5 3h2v6H5z"/><path d="M3 5h6v2H3z"/><path d="M13 16h8v2h-8z"/></symbol>
     <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></symbol>
@@ -97,6 +98,11 @@
                         <span class="mode-text"><strong>Rechnungen</strong><small>Plus und Minus</small></span>
                         <svg class="icon mode-arrow" aria-hidden="true"><use href="#i-arrow"></use></svg>
                     </button>
+                    <button type="button" class="mode-card" data-mode="number-sense">
+                        <span class="mode-icon tone-primary"><svg class="icon" aria-hidden="true"><use href="#i-compare"></use></svg></span>
+                        <span class="mode-text"><strong>Nachbarn &amp; Vergleichen</strong><small>Davor/danach &amp; größer/kleiner</small></span>
+                        <svg class="icon mode-arrow" aria-hidden="true"><use href="#i-arrow"></use></svg>
+                    </button>
                 </div>
             </section>
 
@@ -142,7 +148,7 @@
                 <button type="button" class="btn tonal small" id="installBtn">App installieren</button>
             </div>
             <p id="installNote" class="install-note muted small">Als App installierbar: auf Android über den Installieren-Button, auf dem iPhone über Teilen → Zum Home-Bildschirm. Nach dem ersten Laden funktioniert alles offline.</p>
-            <p class="version-note muted small">Version 2.4</p>
+            <p class="version-note muted small">Version 2.5</p>
             <p class="legal-note muted small"><a href="impressum.html">Impressum &amp; Datenschutz</a></p>
         </div>
     </section>

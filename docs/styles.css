@@ -1410,3 +1410,200 @@ button:focus-visible,
     text-align: center;
     margin: 10px 0;
 }
+
+/* ---------- visual numbers ---------- */
+
+.num-visual {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: inherit;
+    vertical-align: middle;
+}
+
+.num-digit { display: inline-block; }
+
+.nv-answer { --nv-w: clamp(58px, 16vw, 92px); }
+.nv-token { --nv-w: clamp(38px, 10vw, 64px); }
+.nv-bond { --nv-w: clamp(64px, 18vw, 120px); }
+.nv-sense { --nv-w: clamp(90px, 28vw, 140px); }
+
+.nv-dot-wrap {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: calc(var(--nv-w, 48px) * 0.055);
+    width: var(--nv-w, 48px);
+}
+
+.nv-dot {
+    display: block;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.nv-dice-wrap {
+    display: flex;
+    gap: calc(var(--nv-w, 48px) * 0.08);
+}
+
+.nv-die {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    width: calc(var(--nv-w, 48px) * 0.46);
+    height: calc(var(--nv-w, 48px) * 0.46);
+    padding: calc(var(--nv-w, 48px) * 0.06);
+    gap: calc(var(--nv-w, 48px) * 0.03);
+    border: 2px solid currentColor;
+    border-radius: calc(var(--nv-w, 48px) * 0.10);
+    background: #fff;
+    box-sizing: border-box;
+}
+
+.nv-pip {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: currentColor;
+    justify-self: center;
+    align-self: center;
+    visibility: hidden;
+}
+
+.nv-pip.on { visibility: visible; }
+
+.nv-fruit-wrap {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: calc(var(--nv-w, 48px) * 0.035);
+    width: var(--nv-w, 48px);
+}
+
+.nv-fruit {
+    display: block;
+    aspect-ratio: 1;
+}
+
+.nv-fruit svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.equation.symbols { font-size: clamp(24px, 7vw, 72px); }
+.equation .num-visual { margin: 0 0.05em; }
+
+.answer.has-symbols { padding: 0; }
+
+/* ---------- single decomposition ---------- */
+
+.board.decomp {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    padding: 6px;
+}
+
+.decomp-single {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(14px, 3.5vw, 30px);
+}
+
+.bond-whole {
+    width: clamp(110px, 28vw, 170px);
+    height: clamp(110px, 28vw, 170px);
+    border-radius: 50%;
+    background: #EAF7F1;
+    border: 3px solid var(--success);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+}
+
+.bond-parts {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(8px, 2vw, 18px);
+    flex-wrap: nowrap;
+}
+
+.bond-part {
+    min-width: clamp(82px, 22vw, 140px);
+    min-height: clamp(70px, 18vw, 120px);
+    padding: clamp(8px, 2vw, 16px);
+    border: 2px solid var(--outline);
+    border-radius: 18px;
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+}
+
+.bond-part.missing {
+    background: #FFE9A8;
+    border: 3px dashed var(--primary);
+}
+
+.bond-plus {
+    font-size: clamp(22px, 5vw, 36px);
+    font-weight: 900;
+    color: var(--muted);
+}
+
+.num-question {
+    font-size: clamp(32px, 8vw, 64px);
+    font-weight: 900;
+    color: var(--primary-dark);
+}
+
+/* ---------- number sense ---------- */
+
+.number-sense {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(10px, 3vw, 30px);
+}
+
+.sense-card {
+    min-width: clamp(110px, 30vw, 200px);
+    min-height: clamp(110px, 30vw, 200px);
+    padding: clamp(8px, 2vw, 18px);
+    border: 2px solid var(--outline);
+    border-radius: 24px;
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+}
+
+.sense-card.missing {
+    background: #FFE9A8;
+    border: 3px dashed var(--primary);
+}
+
+.sense-arrow,
+.sense-vs {
+    font-size: clamp(24px, 6vw, 54px);
+    font-weight: 900;
+    color: var(--muted);
+    flex: none;
+}
+
+.decomp-equation {
+    font-size: clamp(26px, 7vw, 72px);
+    gap: clamp(6px, 1.8vw, 18px);
+}
