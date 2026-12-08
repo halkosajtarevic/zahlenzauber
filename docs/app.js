@@ -2202,14 +2202,24 @@
         if (target % 10 === 0) target = Math.max(1, maxTarget - 1);
         var lowerTen = Math.floor(target / 10) * 10;
         var upperTen = lowerTen + 10;
-        var start = Math.max(0, target - 12);
-        var end = Math.min(Math.max(n, upperTen), start + 24);
+        var small = n < 20;
+        var start;
+        var end;
+        if (small) {
+            start = Math.max(0, target - 2);
+            end = start + 4;
+        } else {
+            start = Math.max(0, target - 12);
+            end = Math.min(Math.max(n, upperTen), start + 24);
+        }
         var slots = [
             { id: 'prev', value: target - 1, filled: false },
-            { id: 'next', value: target + 1, filled: false },
-            { id: 'lower', value: lowerTen, filled: false },
-            { id: 'upper', value: upperTen, filled: false }
+            { id: 'next', value: target + 1, filled: false }
         ];
+        if (!small) {
+            slots.push({ id: 'lower', value: lowerTen, filled: false });
+            slots.push({ id: 'upper', value: upperTen, filled: false });
+        }
         return {
             kind: 'numberLine',
             numberSpace: n,
@@ -2292,6 +2302,7 @@
         var nextX = clamp(targetX + 90, 70, W - 70);
         var lowerX = clamp(xFor(p.lowerTen), 70, W - 70);
         var upperX = clamp(xFor(p.upperTen), 70, W - 70);
+        var showTens = p.slots.length > 2;
         var labelX = clamp(targetX, 64, W - 64);
         var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet">';
 
@@ -2306,8 +2317,10 @@
 
         svg += line(prevX, 112, xFor(p.target - 1), lineY - 14, 'rgba(108,77,246,0.35)', 2.5);
         svg += line(nextX, 112, xFor(p.target + 1), lineY - 14, 'rgba(108,77,246,0.35)', 2.5);
-        svg += line(lowerX, 286, xFor(p.lowerTen), lineY, 'rgba(108,77,246,0.35)', 2.5);
-        svg += line(upperX, 286, xFor(p.upperTen), lineY, 'rgba(108,77,246,0.35)', 2.5);
+        if (showTens) {
+            svg += line(lowerX, 286, xFor(p.lowerTen), lineY, 'rgba(108,77,246,0.35)', 2.5);
+            svg += line(upperX, 286, xFor(p.upperTen), lineY, 'rgba(108,77,246,0.35)', 2.5);
+        }
         svg += line(labelX, 166, targetX, lineY - 16, 'rgba(108,77,246,0.5)', 3);
 
         svg += '<circle cx="' + targetX + '" cy="' + lineY + '" r="6" fill="#6C4DF6"/>';
@@ -2317,8 +2330,10 @@
 
         svg += slotBox(prevX, 50, 0, 'Vorgänger', 36);
         svg += slotBox(nextX, 50, 1, 'Nachfolger', 36);
-        svg += slotBox(lowerX, 286, 2, 'Nachbarzehner', 372);
-        svg += slotBox(upperX, 286, 3, 'Nachbarzehner', 372);
+        if (showTens) {
+            svg += slotBox(lowerX, 286, 2, 'Nachbarzehner', 372);
+            svg += slotBox(upperX, 286, 3, 'Nachbarzehner', 372);
+        }
         return svg + '</svg>';
     }
 
@@ -3036,7 +3051,8 @@
             }
             game.freeChoice = false;
             game.correct = numberLineAnswer(p);
-            var numberLineMax = Math.max(p.numberSpace, p.upperTen, p.target + 1);
+            var numberLineMax = Math.max(p.numberSpace, p.target + 1);
+            if (p.slots.length > 2) numberLineMax = Math.max(numberLineMax, p.upperTen);
             setInstruction(instructionForPuzzle(), '', spokenInstructionForPuzzle());
             renderAnswers(numberOptions(game.correct, numberLineMax));
             return;
