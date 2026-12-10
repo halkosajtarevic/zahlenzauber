@@ -2646,9 +2646,9 @@
         if (p.kind === 'decomp') return Math.max(p.left, p.right);
         if (p.kind === 'classicPyramid') {
             var max = 0;
-            for (var r = 0; r < p.base; r++) {
-                for (var c = 0; c < p.values[r].length; c++) {
-                    if (p.values[r][c] > max) max = p.values[r][c];
+            for (var r = 0; r < p.rows.length; r++) {
+                for (var c = 0; c < p.rows[r].length; c++) {
+                    if (p.rows[r][c] > max) max = p.rows[r][c];
                 }
             }
             return max;
