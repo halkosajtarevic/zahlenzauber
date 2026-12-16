@@ -13,15 +13,7 @@
     var MODE_KEYS = ['pyramid', 'house', 'equations', 'profi', 'classicPyramid', 'houseProfi', 'neighbors', 'compare', 'numberLine'];
     var LOOK_COLOR_KEYS = ['hair', 'skin', 'glasses', 'headwear', 'backpack', 'shirt', 'companion'];
     var LOOK_PATTERNS = ['auto', 'plain', 'stripes', 'dots', 'stars', 'rainbow'];
-    var VISUAL_MODES = ['dots', 'dice', 'apples', 'pears', 'digits'];
-    var DICE_PIPS = {
-        1: [4],
-        2: [0, 8],
-        3: [0, 4, 8],
-        4: [0, 2, 6, 8],
-        5: [0, 2, 4, 6, 8],
-        6: [0, 2, 3, 5, 6, 8]
-    };
+    var VISUAL_MODES = ['dots', 'digits'];
 
     var CATEGORIES = [
         { id: 'hairStyle', label: 'Frisur' },
@@ -2510,50 +2502,15 @@
         return mode;
     }
 
-    function appleSvg() {
-        return '<svg viewBox="0 0 24 24" aria-hidden="true">'
-            + '<circle cx="12" cy="14" r="7" fill="#E5484D"/>'
-            + '<path d="M12 7 C12 4 14 3 16 3 C16 5 14 7 12 7Z" fill="#2EBB6B"/>'
-            + '<rect x="11.4" y="4" width="1.2" height="4" rx="0.6" fill="#7A4A1E"/></svg>';
-    }
-
-    function pearSvg() {
-        return '<svg viewBox="0 0 24 24" aria-hidden="true">'
-            + '<path d="M12 4 C9 7 9 9 10 11 C7 12 6 15 7 18 C8 21 16 21 17 18 '
-            + 'C18 15 17 12 14 11 C15 9 15 7 12 4Z" fill="#A3E635"/>'
-            + '<path d="M12 4 C12 2 14 2 15 2 C15 4 13 5 12 4Z" fill="#2EBB6B"/></svg>';
-    }
-
     function numberVisualHtml(value, context, mode) {
         var visual = visualModeFor(value, mode);
-        var cls = 'num-visual nv-' + context;
         if (visual === 'digits') {
             return '<span class="num-digit">' + value + '</span>';
         }
-        if (visual === 'dots') {
-            var dots = '';
-            for (var i = 0; i < value; i++) dots += '<span class="nv-dot"></span>';
-            return '<span class="' + cls + ' nv-dots" role="img" aria-label="' + value + '">'
-                + '<span class="nv-dot-wrap">' + dots + '</span></span>';
-        }
-        if (visual === 'dice') {
-            var diceValues = value <= 6 ? [value] : [5, value - 5];
-            var dice = '';
-            diceValues.forEach(function (v) {
-                var pips = '';
-                for (var p = 0; p < 9; p++) {
-                    pips += '<span class="nv-pip' + (DICE_PIPS[v].indexOf(p) !== -1 ? ' on' : '') + '"></span>';
-                }
-                dice += '<span class="nv-die">' + pips + '</span>';
-            });
-            return '<span class="' + cls + ' nv-dice" role="img" aria-label="' + value + '">'
-                + '<span class="nv-dice-wrap">' + dice + '</span></span>';
-        }
-        var fruit = visual === 'apples' ? appleSvg() : pearSvg();
-        var icons = '';
-        for (var f = 0; f < value; f++) icons += '<span class="nv-fruit">' + fruit + '</span>';
-        return '<span class="' + cls + ' nv-fruits" role="img" aria-label="' + value + '">'
-            + '<span class="nv-fruit-wrap">' + icons + '</span></span>';
+        var dots = '';
+        for (var i = 0; i < value; i++) dots += '<span class="nv-dot"></span>';
+        return '<span class="num-visual nv-' + context + ' nv-dots" role="img" aria-label="' + value + '">'
+            + '<span class="nv-dot-wrap">' + dots + '</span></span>';
     }
 
     function svgNumberVisual(value, cx, cy, w, h, mode, color) {
@@ -2564,75 +2521,16 @@
                 + '" text-anchor="middle" dominant-baseline="central" font-size="' + fontSize
                 + '" fill="' + color + '">' + value + '</text>';
         }
-        var out = '';
-        if (visual === 'dots') {
-            var cols = 3;
-            var rows = Math.ceil(value / cols);
-            var cw = w / cols;
-            var ch = h / rows;
-            var dotR = Math.min(cw, ch) * 0.28;
-            for (var i = 0; i < value; i++) {
-                var x = cx - w / 2 + cw * ((i % cols) + 0.5);
-                var y = cy - h / 2 + ch * (Math.floor(i / cols) + 0.5);
-                out += '<circle cx="' + x + '" cy="' + y + '" r="' + dotR + '" fill="' + color + '"/>';
-            }
-            return out;
-        }
-        if (visual === 'dice') {
-            var diceValues = value <= 6 ? [value] : [5, value - 5];
-            var dieSize = Math.min((w * 0.90) / diceValues.length - 3, h * 0.90);
-            var gap = dieSize * 0.12;
-            var totalW = diceValues.length * dieSize + (diceValues.length - 1) * gap;
-            var startX = cx - totalW / 2;
-            var top = cy - dieSize / 2;
-            for (var d = 0; d < diceValues.length; d++) {
-                var dx = startX + d * (dieSize + gap);
-                out += '<rect x="' + dx + '" y="' + top + '" width="' + dieSize + '" height="' + dieSize
-                    + '" rx="' + (dieSize * 0.16) + '" fill="#FFFFFF" stroke="' + color
-                    + '" stroke-width="' + Math.max(1, dieSize * 0.055) + '"/>';
-                var pad = dieSize * 0.18;
-                var inner = dieSize - pad * 2;
-                var step = inner / 2;
-                DICE_PIPS[diceValues[d]].forEach(function (pip) {
-                    var col = pip % 3;
-                    var row = Math.floor(pip / 3);
-                    out += '<circle cx="' + (dx + pad + col * step) + '" cy="' + (top + pad + row * step)
-                        + '" r="' + (dieSize * 0.085) + '" fill="' + color + '"/>';
-                });
-            }
-            return out;
-        }
         var cols = 3;
-        var rows = value <= 3 ? 1 : 2;
-        var cellW = w / cols;
-        var cellH = h / rows;
-        var icon = Math.min(cellW, cellH) * 0.72;
-        for (var f = 0; f < value; f++) {
-            var col = f % cols;
-            var row = Math.floor(f / cols);
-            var fx = cx - w / 2 + cellW * (col + 0.5);
-            var fy = cy - h / 2 + cellH * (row + 0.5);
-            if (visual === 'apples') {
-                out += '<circle cx="' + fx + '" cy="' + (fy + icon * 0.08) + '" r="' + (icon * 0.42)
-                    + '" fill="#E5484D"/>';
-                out += '<path d="M' + fx + ' ' + (fy - icon * 0.35)
-                    + ' C' + (fx + icon * 0.1) + ' ' + (fy - icon * 0.65)
-                    + ' ' + (fx + icon * 0.35) + ' ' + (fy - icon * 0.6)
-                    + ' ' + (fx + icon * 0.4) + ' ' + (fy - icon * 0.55)
-                    + ' C' + (fx + icon * 0.3) + ' ' + (fy - icon * 0.2)
-                    + ' ' + (fx + icon * 0.1) + ' ' + (fy - icon * 0.2)
-                    + ' ' + fx + ' ' + (fy - icon * 0.35) + ' Z" fill="#2EBB6B"/>';
-            } else {
-                out += '<ellipse cx="' + fx + '" cy="' + (fy + icon * 0.12) + '" rx="' + (icon * 0.36)
-                    + '" ry="' + (icon * 0.48) + '" fill="#A3E635"/>';
-                out += '<ellipse cx="' + fx + '" cy="' + (fy - icon * 0.18) + '" rx="' + (icon * 0.22)
-                    + '" ry="' + (icon * 0.22) + '" fill="#A3E635"/>';
-                out += '<path d="M' + fx + ' ' + (fy - icon * 0.4)
-                    + ' C' + (fx + icon * 0.1) + ' ' + (fy - icon * 0.6)
-                    + ' ' + (fx + icon * 0.3) + ' ' + (fy - icon * 0.5)
-                    + ' ' + (fx + icon * 0.35) + ' ' + (fy - icon * 0.42)
-                    + ' Z" fill="#2EBB6B"/>';
-            }
+        var rows = Math.ceil(value / cols);
+        var cw = w / cols;
+        var ch = h / rows;
+        var dotR = Math.min(cw, ch) * 0.28;
+        var out = '';
+        for (var i = 0; i < value; i++) {
+            var x = cx - w / 2 + cw * ((i % cols) + 0.5);
+            var y = cy - h / 2 + ch * (Math.floor(i / cols) + 0.5);
+            out += '<circle cx="' + x + '" cy="' + y + '" r="' + dotR + '" fill="' + color + '"/>';
         }
         return out;
     }

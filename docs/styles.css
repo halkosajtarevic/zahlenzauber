@@ -1442,55 +1442,6 @@ button:focus-visible,
     background: currentColor;
 }
 
-.nv-dice-wrap {
-    display: flex;
-    gap: calc(var(--nv-w, 48px) * 0.08);
-}
-
-.nv-die {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    grid-template-rows: repeat(3, 1fr);
-    width: calc(var(--nv-w, 48px) * 0.46);
-    height: calc(var(--nv-w, 48px) * 0.46);
-    padding: calc(var(--nv-w, 48px) * 0.06);
-    gap: calc(var(--nv-w, 48px) * 0.03);
-    border: 2px solid currentColor;
-    border-radius: calc(var(--nv-w, 48px) * 0.10);
-    background: #fff;
-    box-sizing: border-box;
-}
-
-.nv-pip {
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    background: currentColor;
-    justify-self: center;
-    align-self: center;
-    visibility: hidden;
-}
-
-.nv-pip.on { visibility: visible; }
-
-.nv-fruit-wrap {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: calc(var(--nv-w, 48px) * 0.05);
-    width: var(--nv-w, 48px);
-}
-
-.nv-fruit {
-    display: block;
-    aspect-ratio: 1;
-}
-
-.nv-fruit svg {
-    width: 100%;
-    height: 100%;
-    display: block;
-}
-
 .equation.symbols { font-size: clamp(24px, 7vw, 72px); }
 .equation .num-visual { margin: 0 0.05em; }
 

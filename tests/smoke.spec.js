@@ -40,8 +40,8 @@ function trackPageErrors(page) {
   return errors;
 }
 
-async function startGame(page, args, numberSpace, forceSymbols = true) {
-  return page.evaluate(({ gameArgs, space, symbols }) => {
+async function startGame(page, args, numberSpace, forceSymbols = true, previousVisual = null) {
+  return page.evaluate(({ gameArgs, space, symbols, lastVisual }) => {
     const app = window.__zahlenzauber;
     app.state.numberSpace = space;
     app.state.onboarded = true;
@@ -49,6 +49,7 @@ async function startGame(page, args, numberSpace, forceSymbols = true) {
     const realRandom = Math.random;
     let randomCalls = 0;
     if (symbols) {
+      app.state.lastVisualMode = lastVisual || 'digits';
       Math.random = function () {
         randomCalls += 1;
         return randomCalls === 1 ? 0.01 : realRandom();
@@ -66,6 +67,7 @@ async function startGame(page, args, numberSpace, forceSymbols = true) {
         mode: game.mode,
         kind: game.puzzle && game.puzzle.kind,
         visual: game.effectiveVisual,
+        visualMode: game.visualMode,
         correct: game.correct,
         options: game.options,
         boardSvg: svg ? svg.getAttribute('viewBox') : ''
@@ -78,7 +80,7 @@ async function startGame(page, args, numberSpace, forceSymbols = true) {
     } finally {
       Math.random = realRandom;
     }
-  }, { gameArgs: args, space: numberSpace, symbols: forceSymbols });
+  }, { gameArgs: args, space: numberSpace, symbols: forceSymbols, lastVisual: previousVisual });
 }
 
 async function answerCorrect(page) {
@@ -117,9 +119,25 @@ test('alle Modi starten in allen Zahlenräumen ohne Fehler', async ({ page }) =>
       expect(mode.kind, `${mode.name}, Zahlenraum ${space}`).toContain(result.kind);
       expect(result.title, `${mode.name}, Zahlenraum ${space}`).toBe(mode.title);
       expect(result.options, `${mode.name}, Zahlenraum ${space}`).toContain(result.correct);
+      expect(['dots', 'digits'], `${mode.name}, Zahlenraum ${space}`).toContain(result.visual);
     }
   }
 
+  expect(pageErrors).toEqual([]);
+});
+
+test('nur Zahlen und Punkte als Darstellung', async ({ page }) => {
+  const pageErrors = trackPageErrors(page);
+
+  const dots = await startGame(page, ['pyramidProfi'], 6, true, 'digits');
+  expect(dots.ok, dots.error).toBe(true);
+  expect(dots.visualMode).toBe('dots');
+  expect(dots.visual).toBe('dots');
+
+  const digits = await startGame(page, ['pyramidProfi'], 6, true, 'dots');
+  expect(digits.ok, digits.error).toBe(true);
+  expect(digits.visualMode).toBe('digits');
+  expect(digits.visual).toBe('digits');
   expect(pageErrors).toEqual([]);
 });
 
